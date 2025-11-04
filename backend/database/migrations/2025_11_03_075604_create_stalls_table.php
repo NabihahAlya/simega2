@@ -14,10 +14,14 @@ return new class extends Migration
         Schema::create('stalls', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('address');
+            $table->longText('address');
             $table->enum('status', ['Open', 'Closed']);
             $table->timestamps();
         });
+
+        DB::statement('ALTER TABLE `stalls` ADD `location` POINT NOT NULL AFTER `address`');
+
+        DB::statement('CREATE SPATIAL INDEX `location_spatial_index` ON `stalls`(`location`)');
 
         Schema::create('shifts', function (Blueprint $table) {
             $table->id();
