@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Stall extends Model
 {
+    protected $table = 'stalls';
+
     protected $fillable = [
         'name',
         'address',
@@ -15,4 +17,5 @@ class Stall extends Model
     ];
 
     
+
 }
