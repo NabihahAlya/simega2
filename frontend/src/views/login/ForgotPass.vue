@@ -1,0 +1,55 @@
+<script setup>
+import { RouterLink, RouterView } from 'vue-router'
+import Simega from '@/components/icons/Iconsimega.vue'
+import Input from '@/components/Input.vue'
+import Button from '@/components/Buttonlogin.vue'
+import Text from '@/components/Textlogin.vue'
+import Header from '@/components/FormHeader.vue'
+import { ref } from 'vue'
+
+const username = ref('')
+const password = ref('')
+
+const login = () => {
+  console.log('Logging in with:', username.value, password.value)
+}
+</script>
+
+<template>
+  <Bg />
+  <header>
+    <Simega />
+  </header>
+  <div class="login-form">
+    <Header
+      title="Lupa Password ?"
+      subtitle="Tidak perlu khawatir! Masukkan email terdaftar Anda untuk menerima OTP"
+      >></Header
+    >
+    <Input v-model="email" label="Email" type="email">
+      <template #icon>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+          <path
+            d="M24 0H2.66667C1.2 0 0.0133333 1.2 0.0133333 2.66667L0 18.6667C0 20.1333 1.2 21.3333 2.66667 21.3333H24C25.4667 21.3333 26.6667 20.1333 26.6667 18.6667V2.66667C26.6667 1.2 25.4667 0 24 0ZM24 5.33333L13.3333 12L2.66667 5.33333V2.66667L13.3333 9.33333L24 2.66667V5.33333Z"
+            fill="#2B264E"
+            transform="translate(4.5, 7)"
+          />
+        </svg>
+      </template>
+    </Input>
+    <router-link to="/verifikasi">
+      <Button>Kirim</Button>
+    </router-link>
+    <Text to="/">Kembali ke Halaman Login</Text>
+  </div>
+</template>
+
+<style scoped>
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  align-items: center;
+  margin-top: 25vh;
+}
+</style>

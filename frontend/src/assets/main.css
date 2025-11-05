@@ -1,0 +1,62 @@
+@import './base.css';
+
+@import './base.css';
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  font-family: 'Poppins', sans-serif;
+}
+
+#app {
+  height: 100%;
+  width: 100%;
+}
+
+a,
+.green {
+  text-decoration: none;
+  color: hsla(160, 100%, 37%, 1);
+  transition: 0.4s;
+  padding: 3px;
+}
+.content {
+  margin-left: 300px;
+  padding: 2rem;
+  box-sizing: border-box;
+}
+
+.main-content {
+  padding-left: 1rem;
+  padding-right: 1rem;
+  transition: margin-left 0.3s ease;
+}
+
+/* Hanya dorong konten jika di layar tablet atau lebih besar */
+@media (min-width: 768px) {
+  .main-content.sidebar-open {
+    margin-left: 300px; /* Lebar sidebar kamu */
+  }
+}
+
+@media (hover: hover) {
+  a:hover {
+    background-color: hsla(160, 100%, 37%, 0.2);
+  }
+}
+
+@media (min-width: 1024px) {
+  body {
+    display: flex;
+    place-items: top;
+  }
+}
+
+@media (max-width: 768px) {
+  .content {
+    margin-left: 0;
+  }
+}
