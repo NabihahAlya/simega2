@@ -1,18 +1,31 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { reactive } from 'vue'
+import apiFetch from '@/services/api.js'
+import { useRouter } from 'vue-router'
+const router = useRouter()
+const form = reactive({
+  email: '',
+  password: '',
+})
+
+async function handleLogin() {
+  try {
+    const data = await apiFetch('/api/login', {
+      method: 'POST',
+      body: JSON.stringify(form),
+    })
+    console.log('Login sukses!', data)
+    localStorage.setItem('token', data.token)
+    router.push('/home')
+  } catch (error) {
+    console.error('Login gagal:', error.message)
+  }
+}
 import Simega from '@/components/icons/Iconsimega.vue'
 import Input from '@/components/Input.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
 import Bg from '@/components/Background.vue'
-import { ref } from 'vue'
-
-const username = ref('')
-const password = ref('')
-
-const login = () => {
-  console.log('Logging in with:', username.value, password.value)
-}
 </script>
 
 <template>
@@ -21,8 +34,8 @@ const login = () => {
     <Simega />
   </header>
   <div class="login-form">
-    <Input v-model="username" label="Username" />
-    <Input v-model="password" label="Password" type="password">
+    <Input v-model="form.email" label="Email" />
+    <Input v-model="form.password" label="Password" type="password">
       <template #icon>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -38,7 +51,7 @@ const login = () => {
         </svg>
       </template>
     </Input>
-    <Button>Masuk</Button>
+    <Button @click="handleLogin">Masuk</Button>
     <Text to="/resetpassword">Lupa Password?</Text>
   </div>
 </template>

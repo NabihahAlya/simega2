@@ -75,7 +75,7 @@ function handleLogoutClick() {
   margin: 0 auto;
   padding: 8px 16px;
   box-sizing: border-box;
-  height: 43px;
+  height: 55px;
 }
 
 .icon-button {
