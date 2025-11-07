@@ -1,25 +1,42 @@
 <script setup>
+import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { watch, shallowRef, defineAsyncComponent, ref } from 'vue'
 import Navbar from '@/components/Navbar.vue'
 import Sidebar from '@/components/Sidebar.vue'
+import Logout from '@/components/Logout.vue'
 
 const route = useRoute()
+const showNavbar = ref(false)
+const showLogout = ref(false)
+const isSidebarOpen = ref(false)
+const Logoutvalue = ref(false)
 const LoginBackground = defineAsyncComponent(() => import('@/components/Background.vue'))
 const currentBackgroundComponent = shallowRef(null)
 const backgroundComponentMap = {
   loginbg: LoginBackground,
 }
-
-const showNavbar = ref(false)
-const isSidebarOpen = ref(false)
-
+const tampilkanSidebar = computed(() => {
+  return route.meta.showNavbar
+})
 function toggleSidebar() {
   isSidebarOpen.value = !isSidebarOpen.value
 }
-
 function closeSidebar() {
   isSidebarOpen.value = false
+}
+function closeLogout() {
+  Logoutvalue.value = false
+}
+function toggleLogout() {
+  Logoutvalue.value = !Logoutvalue.value
+}
+function tampilkanlogout() {
+  Logoutvalue.value = true
+}
+
+function handleActualLogout() {
+  closeLogout()
 }
 
 watch(
@@ -47,64 +64,34 @@ watch(
 
 <template>
   <div v-if="isSidebarOpen" class="sidebar-overlay" @click="closeSidebar"></div>
-  <Sidebar :isOpen="isSidebarOpen" />
+  <Sidebar :isOpen="isSidebarOpen" v-if="tampilkanSidebar" />
+  <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="handleActualLogout" />
 
-  <main class="app-content" :class="{ 'content-pushed': isSidebarOpen }">
-    <Navbar v-if="showNavbar" @toggle-sidebar="toggleSidebar" />
+  <div class="main-container" :class="{ 'content-pushed': isSidebarOpen }">
+    <Navbar v-if="showNavbar" @toggle-sidebar="toggleSidebar" @toggle-logout="toggleLogout" />
+    <main class="app-content">
+      <transition name="fade">
+        <component :is="currentBackgroundComponent" />
+      </transition>
 
-    <transition name="fade">
-      <component :is="currentBackgroundComponent" />
-    </transition>
-
-    <router-view />
-  </main>
+      <router-view />
+    </main>
+  </div>
 </template>
 
 <style scoped>
-.app-content {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  min-height: 100vh;
+.main-container {
   transition: transform 0.3s ease;
 }
 
-.app-content.content-pushed {
+.main-container.content-pushed {
   transform: translateX(300px);
 }
-</style>
 
-<style>
-body {
-  margin: 0;
-  padding: 0;
-  transition: background-color 0.3s ease;
-}
-
-body.bg-default {
-  background-color: #f0f2f5;
-}
-
-body.bg-dashboard {
-  background-color: #6a4abc;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.4s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-.sidebar-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
+.app-content {
+  position: relative;
+  z-index: -1;
   width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.4);
-  z-index: 99;
+  min-height: 100vh;
 }
 </style>

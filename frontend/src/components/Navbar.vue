@@ -2,19 +2,22 @@
 import { useRouter } from 'vue-router'
 const router = useRouter()
 
-const emit = defineEmits(['toggle-sidebar'])
+const emit = defineEmits(['toggle-sidebar', 'toggle-logout'])
+defineProps({
+  isOpen: Boolean,
+})
 
 function handleMenuClick() {
   emit('toggle-sidebar')
 }
 
 function handleLogoutClick() {
-  console.log('Tombol Logout di-klik')
+  emit('toggle-logout')
 }
 </script>
 
 <template>
-  <div class="header-wrapper">
+  <div class="header-wrapper" :class="{ 'sidebar-is-open': isOpen }">
     <header class="app-header">
       <button class="icon-button hamburger" @click="handleMenuClick">
         <svg
@@ -24,7 +27,7 @@ function handleLogoutClick() {
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <path d="M3 18H21V16H3V18ZM3 13H21V11H3V13ZM3 6V8H21V6H3Z" fill="#EBE0FF" />
+          <path d="M3 18H21V16H3V18ZM3 13H21V11H3V13ZM3 6V8H21V6H3Z" fill="currentColor" />
         </svg>
       </button>
 
@@ -55,9 +58,12 @@ function handleLogoutClick() {
 
 <style scoped>
 .header-wrapper {
-  background-color: #6a4abc;
   width: 100%;
   box-sizing: border-box;
+
+  position: sticky;
+  top: 0;
+  z-index: 90;
 }
 
 .app-header {
@@ -120,10 +126,21 @@ function handleLogoutClick() {
   background: rgba(235, 224, 255, 0.5);
 }
 
+.icon-button.hamburger {
+  color: #ebe0ff;
+}
+
 @media (min-width: 768px) {
+  .header-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+
   .app-header,
   .header-divider {
-    max-width: 960px;
+    max-width: 100%;
   }
 
   .app-header {
@@ -133,6 +150,11 @@ function handleLogoutClick() {
 
   .logo-text {
     font-size: 22px;
+  }
+
+  .icon-button.hamburger {
+    color: #2b264e;
+    z-index: 10;
   }
 
   .icon-button.hamburger svg {
@@ -148,17 +170,6 @@ function handleLogoutClick() {
   .logo-image {
     width: 45px;
     height: 40px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .app-header,
-  .header-divider {
-    max-width: 1200px;
-  }
-
-  .app-header {
-    padding: 12px 32px;
   }
 }
 </style>
