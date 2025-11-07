@@ -129,7 +129,7 @@ defineProps({
   left: 0;
   font-family: 'Poppins', sans-serif;
   box-sizing: border-box;
-  z-index: 3;
+  z-index: 5;
   transition:
     transform 0.3s ease,
     width 0.3s ease;
