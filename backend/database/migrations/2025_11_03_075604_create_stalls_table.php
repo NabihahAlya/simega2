@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->longText('address');
-            $table->enum('status', ['Open', 'Closed']);
+            $table->enum('status', ['Open', 'Closed'])->default('Open');
             $table->timestamps();
         });
 
@@ -34,7 +34,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('stall_id')->constrained('stalls', 'id')->onDelete('cascade');
             $table->foreignId('shift_id')->constrained('shifts', 'id')->onDelete('cascade');
-            $table->tinyInteger('number of workers');
+            $table->tinyInteger('number_of_workers');
         });
     }
 

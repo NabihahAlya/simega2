@@ -11,16 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('stall_availability', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('stall_shift_id')->constrained('stall_shift', 'id')->onDelete('cascade');
-            $table->enum('day', ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu", "minggu"]);
-            $table->timestamps();
-        });
 
         Schema::create('employee_shift_availibility', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('stall_availibility_id')->constrained('stall_availability', 'id');
+            $table->foreignId('stall_shift')->constrained('stall_shift', 'id');
             $table->foreignId('employee_id')->constrained('employees', 'id');
             $table->timestamps();
         });
@@ -31,7 +25,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('availability_store');
+        Schema::dropIfExists('stall_availability');
         Schema::dropIfExists('employee_shift_availibility');
     }
 };
