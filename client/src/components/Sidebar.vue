@@ -128,9 +128,8 @@ defineProps({
   top: 0;
   left: 0;
   font-family: 'Poppins', sans-serif;
-  padding-top: 2rem;
   box-sizing: border-box;
-  z-index: 100;
+  z-index: 3;
   transition:
     transform 0.3s ease,
     width 0.3s ease;
@@ -147,14 +146,12 @@ defineProps({
   justify-content: center;
   padding: 1.5rem;
   margin-bottom: 1rem;
-  transition: padding 0.3s ease;
   overflow: hidden;
 }
 
 .logo {
   width: 70px;
   height: 64px;
-  flex-shrink: 0;
   object-fit: contain;
 }
 
@@ -163,16 +160,19 @@ defineProps({
   font-size: 20px;
   font-weight: 800;
   margin-left: 10px;
-  transition:
-    opacity 0.2s ease,
-    margin-left 0.3s ease;
   opacity: 1;
+  transition:
+    opacity 0.2s,
+    width 0.3s,
+    margin 0.3s;
   white-space: nowrap;
 }
 
 .sidebar-nav {
   width: 100%;
   flex-grow: 1;
+  position: relative;
+  z-index: 1001;
 }
 
 .sidebar-nav ul {
@@ -187,7 +187,6 @@ defineProps({
 
 .sidebar-nav li {
   width: 100%;
-  overflow: hidden;
 }
 
 .nav-link {
@@ -197,47 +196,41 @@ defineProps({
   width: 100%;
   height: 40px;
   padding: 0 29px;
-  box-sizing: border-box;
   color: #2b264e;
   text-decoration: none;
   font-size: 15px;
   font-weight: 600;
   border-left: 3px solid transparent;
   transition:
-    background 0.2s ease,
-    padding 0.3s ease,
-    gap 0.3s ease,
-    justify-content 0.3s ease;
-  white-space: nowrap;
+    background 0.2s,
+    padding 0.3s,
+    gap 0.3s,
+    justify-content 0.3s;
 }
 
 .nav-link span {
-  transition: opacity 0.2s ease;
   opacity: 1;
+  transition:
+    opacity 0.2s,
+    width 0.3s,
+    margin 0.3s;
 }
 
-.nav-icon,
-.nav-icon-placeholder {
+.nav-icon {
   width: 24px;
   height: 24px;
   flex-shrink: 0;
   color: #2b264e;
   fill: currentColor;
-  stroke: none;
+  pointer-events: auto;
   transition:
-    width 0.3s ease,
-    height 0.3s ease;
-}
-
-.nav-icon-placeholder {
-  border: 3px dashed #2b264e;
-  border-radius: 4px;
-  box-sizing: border-box;
-  fill: none;
+    width 0.3s,
+    height 0.3s;
 }
 
 .nav-link:hover {
   background: rgba(190, 158, 250, 0.4);
+  cursor: pointer;
 }
 
 .nav-link.router-link-exact-active {
@@ -250,7 +243,7 @@ defineProps({
   .sidebar {
     width: 90px;
     transform: translateX(0);
-    padding-top: 2rem;
+    padding-top: 3rem;
   }
 
   .sidebar.is-open {
@@ -265,23 +258,17 @@ defineProps({
     margin: 0;
   }
 
-  .sidebar:not(.is-open) .sidebar-header {
-    padding: 1.5rem 0;
-    justify-content: center;
-  }
-  .sidebar:not(.is-open) .sidebar-header .logo {
-    margin: 0;
-  }
-
   .sidebar:not(.is-open) .nav-link {
     justify-content: center;
     padding: 0;
     gap: 0;
+    pointer-events: auto !important;
   }
 
   .sidebar:not(.is-open) .nav-icon {
     width: 28px;
     height: 28px;
+    pointer-events: auto;
   }
 
   .sidebar:not(.is-open) .sidebar-nav ul {
@@ -289,9 +276,22 @@ defineProps({
   }
 
   .sidebar:not(.is-open) .nav-link.router-link-exact-active {
-    padding-left: 0;
     border-left: 3px solid transparent;
     background: rgba(190, 158, 250, 0.4);
+    padding-left: 0;
   }
+}
+
+.sidebar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: #ebe0ff;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background-color: #c1c1c1;
+  border-radius: 4px;
 }
 </style>
