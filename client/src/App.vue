@@ -67,16 +67,14 @@ watch(
   <Sidebar :isOpen="isSidebarOpen" v-if="tampilkanSidebar" />
   <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="handleActualLogout" />
 
-  <div class="main-container" :class="{ 'content-pushed': isSidebarOpen }">
-    <Navbar v-if="showNavbar" @toggle-sidebar="toggleSidebar" @toggle-logout="toggleLogout" />
-    <main class="app-content">
-      <transition name="fade">
-        <component :is="currentBackgroundComponent" />
-      </transition>
+  <Navbar v-if="showNavbar" @toggle-sidebar="toggleSidebar" @toggle-logout="toggleLogout" />
+  <main class="app-content">
+    <transition name="fade">
+      <component :is="currentBackgroundComponent" />
+    </transition>
 
-      <router-view />
-    </main>
-  </div>
+    <router-view />
+  </main>
 </template>
 
 <style scoped>
@@ -90,7 +88,6 @@ watch(
 
 .app-content {
   position: relative;
-  z-index: -1;
   width: 100%;
   min-height: 100vh;
 }

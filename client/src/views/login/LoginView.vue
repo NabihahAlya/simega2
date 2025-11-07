@@ -4,6 +4,7 @@ import Simega from '@/components/icons/Iconsimega.vue'
 import Input from '@/components/Input.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
+import Bg from '@/components/Background.vue'
 import { ref } from 'vue'
 
 const username = ref('')
