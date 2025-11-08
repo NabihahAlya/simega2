@@ -1,22 +1,24 @@
 <script setup>
-import { RouterLink } from 'vue-router'
 import Simega from '@/components/icons/Iconsimega.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
 import Header from '@/components/FormHeader.vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
+import apiFetch from '@/services/api.js'
 
-import { ref, computed, onMounted } from 'vue'
-
+const errorMessage = ref(null)
+const isLoading = ref(false)
+const isResending = ref(false)
+const router = useRouter()
 const otp = ref(['', '', '', ''])
 const inputRefs = ref([])
-
 const countdown = ref(60)
 const timerActive = ref(true)
 let timerInterval = null
 
 const handleInput = (event, index) => {
   const value = event.target.value
-
   if (value.length === 1 && index < 3) {
     inputRefs.value[index + 1].focus()
   }
@@ -24,20 +26,16 @@ const handleInput = (event, index) => {
 
 const handleKeyDown = (event, index) => {
   const key = event.key
-
   if (key === 'Backspace' && otp.value[index] === '' && index > 0) {
     event.preventDefault()
     inputRefs.value[index - 1].focus()
   }
-
   if (key === 'ArrowLeft' && index > 0) {
     inputRefs.value[index - 1].focus()
   }
-
   if (key === 'ArrowRight' && index < 3) {
     inputRefs.value[index + 1].focus()
   }
-
   if (
     !/^\d$/.test(key) &&
     key !== 'Backspace' &&
@@ -54,7 +52,6 @@ const handleKeyDown = (event, index) => {
 const handlePaste = (event) => {
   event.preventDefault()
   const pasteData = (event.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '')
-
   if (pasteData.length > 0) {
     for (let i = 0; i < 4; i++) {
       if (pasteData[i]) {
@@ -72,10 +69,8 @@ const startTimer = () => {
   if (timerInterval) {
     clearInterval(timerInterval)
   }
-
   timerActive.value = true
   countdown.value = 60
-
   timerInterval = setInterval(() => {
     if (countdown.value > 0) {
       countdown.value--
@@ -87,20 +82,66 @@ const startTimer = () => {
   }, 1000)
 }
 
-const resendOTP = () => {
-  if (!timerActive.value) {
-    console.log('Mengirim ulang OTP...')
+async function resendOTP() {
+  if (timerActive.value || isResending.value) return
+  isResending.value = true
+  errorMessage.value = null
+  try {
+    const email = sessionStorage.getItem('email_for_reset')
+    await apiFetch('/api/forgot-pw', {
+      method: 'POST',
+      body: JSON.stringify({ email: email }),
+    })
     startTimer()
+  } catch (error) {
+    errorMessage.value = 'Gagal mengirim ulang OTP. Coba periksa koneksi atau email.'
+  } finally {
+    isResending.value = false
   }
 }
 
 onMounted(() => {
   startTimer()
 })
+
+async function verifyCode() {
+  if (isLoading.value) return
+  isLoading.value = true
+  errorMessage.value = null
+
+  // PERBAIKAN: Menunggu satu siklus update untuk memastikan kodeOTP.value terbaru
+  await nextTick()
+
+  try {
+    const email = sessionStorage.getItem('email_for_reset')
+
+    if (kodeOTP.value.length !== 4) {
+      throw new Error('Kode OTP harus 4 digit.')
+    }
+    if (!email) {
+      router.push('/login')
+      return
+    }
+
+    await apiFetch('/api/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: email,
+        otp: kodeOTP.value,
+      }),
+    })
+
+    sessionStorage.setItem('verified_otp', kodeOTP.value)
+    router.push('/pass')
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    isLoading.value = false
+  }
+}
 </script>
 
 <template>
-  <Bg />
   <header>
     <Simega />
   </header>
@@ -109,6 +150,7 @@ onMounted(() => {
       title="Verifikasi Kode OTP"
       subtitle="Masukkan kode yang kamu terima melalui email"
     ></Header>
+    <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
     <div class="otp-container">
       <input
@@ -127,16 +169,14 @@ onMounted(() => {
     </div>
     <Text>
       <p v-if="timerActive" class="timer-text">Kirim ulang kode dalam {{ countdown }} detik</p>
-
       <p v-else class="timer-text">
         Tidak menerima kode?
-        <span @click="resendOTP" class="resend-link">Kirim ulang</span>
+        <span @click="resendOTP" :disabled="isResending" class="resend-link">
+          {{ isResending ? 'Mengirim...' : 'Kirim ulang' }}
+        </span>
       </p>
     </Text>
-
-    <router-link to="/verifikasi" class="full-width-link">
-      <Button>Kirim</Button>
-    </router-link>
+    <Button @click="verifyCode">Kirim</Button>
     <Text to="/">Kembali ke Halaman Login</Text>
   </div>
 </template>

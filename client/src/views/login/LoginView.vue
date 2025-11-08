@@ -1,8 +1,9 @@
 <script setup>
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import apiFetch from '@/services/api.js'
 import { useRouter } from 'vue-router'
 const router = useRouter()
+const errorMessage = ref(null)
 const form = reactive({
   email: '',
   password: '',
@@ -10,6 +11,7 @@ const form = reactive({
 
 async function handleLogin() {
   try {
+    errorMessage.value = null
     const data = await apiFetch('/api/login', {
       method: 'POST',
       body: JSON.stringify(form),
@@ -19,21 +21,21 @@ async function handleLogin() {
     router.push('/home')
   } catch (error) {
     console.error('Login gagal:', error.message)
+    errorMessage.value = error.message
   }
 }
 import Simega from '@/components/icons/Iconsimega.vue'
 import Input from '@/components/Input.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
-import Bg from '@/components/Background.vue'
 </script>
 
 <template>
-  <Bg />
   <header>
     <Simega />
   </header>
   <div class="login-form">
+    <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
     <Input v-model="form.email" label="Email" />
     <Input v-model="form.password" label="Password" type="password">
       <template #icon>

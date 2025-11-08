@@ -63,6 +63,15 @@ a,
   z-index: 2;
 }
 
+.error-message {
+  color: #ff0000;
+  padding: 0rem 1rem;
+  text-align: center;
+  width: 100%;
+  max-width: 300px;
+  font-weight: 700;
+}
+
 @media (min-width: 768px) {
   .main-content.sidebar-open {
     margin-left: 300px;

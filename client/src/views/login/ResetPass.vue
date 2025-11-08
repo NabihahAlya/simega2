@@ -1,28 +1,64 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { useRouter } from 'vue-router'
+import { reactive, ref, onMounted } from 'vue'
 import Simega from '@/components/icons/Iconsimega.vue'
 import Input from '@/components/Input.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
 import Header from '@/components/FormHeader.vue'
-import { ref } from 'vue'
+import apiFetch from '@/services/api.js'
+const isLoading = ref(false)
+const router = useRouter()
+const errorMessage = ref(null)
+const form = reactive({ password: '', password_confirmation: '' })
+onMounted(() => {
+  const email = sessionStorage.getItem('email_for_reset')
+  const otp = sessionStorage.getItem('verified_otp')
+  if (!email || !otp) {
+    alert('Anda harus memverifikasi OTP terlebih dahulu.')
+    router.push('/')
+  }
+})
 
-const username = ref('')
-const password = ref('')
+async function handleResetPassword() {
+  if (isLoading.value) return
+  isLoading.value = true
+  errorMessage.value = null
 
-const login = () => {
-  console.log('Logging in with:', username.value, password.value)
+  const email = sessionStorage.getItem('email_for_reset')
+  const otp = sessionStorage.getItem('verified_otp')
+
+  try {
+    const data = await apiFetch('/api/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: email,
+        otp: otp,
+        password: form.password,
+        password_confirmation: form.password_confirmation,
+      }),
+    })
+    sessionStorage.removeItem('email_for_reset')
+    sessionStorage.removeItem('verified_otp')
+
+    alert(data.message)
+    router.push('/')
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    isLoading.value = false
+  }
 }
 </script>
 
 <template>
-  <Bg />
   <header>
     <Simega />
   </header>
   <div class="login-form">
     <Header title="Reset Password">></Header>
-    <Input v-model="password" label="Password" type="password">
+    <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+    <Input v-model="form.password" label="Password" type="password">
       <template #icon>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -38,7 +74,7 @@ const login = () => {
         </svg>
       </template>
     </Input>
-    <Input v-model="password" label="Password" type="password">
+    <Input v-model="form.password_confirmation" label="Konfirmasi Password" type="password">
       <template #icon>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -54,7 +90,7 @@ const login = () => {
         </svg>
       </template>
     </Input>
-    <Button>Kirim</Button>
+    <Button @click="handleResetPassword">Kirim</Button>
     <Text to="/">Kembali ke Halaman Login</Text>
   </div>
 </template>

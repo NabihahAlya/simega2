@@ -21,8 +21,8 @@ class LoginController extends Controller
         if ($validator->fails()){
             return response()->json([
                 'status' => 'error',
-                'message' => 'Validasi data gagal',
-                'erors' => $validator->errors()
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors()
             ], 400);
         }
 
@@ -32,7 +32,7 @@ class LoginController extends Controller
             if(!auth()->attempt($credendtials)) {
                 return response()->json([
                     'status' => 'Failed',
-                    'massage' => 'Email atau Password salah'
+                    'message' => 'Email atau Password salah!!!'
                 ], 401);
             }
 
