@@ -24,7 +24,10 @@ class StallController extends Controller
     {
         $stalls = Stall::get();
 
-        return response()->json($stalls);
+        return response()->json([
+            'message' => 'Success',
+            'data' => $stalls
+        ], 200);
     }
 
     /**

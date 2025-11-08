@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\DB;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Shift;
+use App\Models\Stall_shift;
 
 class Stall extends Model
 {
@@ -33,28 +35,30 @@ class Stall extends Model
 
         foreach ($stalls as $stall){
             $stall->location = self::mapLocation($stall->location);
+            $stall->shifts = DB::table('shifts')
+            ->join('stall_shift', 'shifts.id', '=', 'stall_shift.shift_id')
+            ->where('stall_shift.stall_id', $stall->id)
+            ->select('shifts.id', 'shifts.start_time', 'shifts.finish_time', 'stall_shift.number_of_workers', 'shifts.created_at', 'shifts.updated_at')
+            ->get();
         }
         return $stalls;
     }
 
     public static function find($id)
     {
-        // Query manual untuk mendapatkan data stall dengan lokasi berbentuk POINT
         $stall = DB::table('stalls')
                     ->selectRaw('id, name, address, ST_AsText(location) as location, image, created_at, updated_at')
                     ->where('id', $id)
                     ->first();
 
         if ($stall) {
-            // Mengubah format lokasi menjadi bentuk yang lebih bisa dimengerti
             $stall->location = self::mapLocation($stall->location);
 
-            // Mendapatkan relasi shifts yang terhubung dengan stall menggunakan relasi many-to-many
-            $stall->shifts = Shift::whereIn('id', function($query) use ($id) {
-                $query->select('shift_id')
-                    ->from('stall_shift')
-                    ->where('stall_id', $id);
-            })->get();
+            $stall->shifts = DB::table('shifts')
+            ->join('stall_shift', 'shifts.id', '=', 'stall_shift.shift_id')
+            ->where('stall_shift.stall_id', $stall->id)
+            ->select('shifts.id', 'shifts.start_time', 'shifts.finish_time', 'stall_shift.number_of_workers', 'shifts.created_at', 'shifts.updated_at')
+            ->get();
 
             return $stall;
         }

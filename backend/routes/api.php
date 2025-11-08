@@ -20,8 +20,8 @@ Route::get('/user', function (Request $request) {
 
 Route::post('/register', RegisterController::class);
 Route::post('/login', LoginController::class);
-Route::apiResource('Stall', StallController::class);
-Route::apiResource('Shift', ShiftController::class);
+Route::apiResource('/Stall', StallController::class);
+Route::apiResource('/Shift', ShiftController::class);
 Route::get('/beranda', [Beranda::class, 'index']);
 
 Route::get('/image/{encryptedPath}', function($encryptedPath) {

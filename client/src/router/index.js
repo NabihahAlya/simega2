@@ -61,7 +61,7 @@ const router = createRouter({
     {
       path: '/kedai',
       name: 'kedai',
-      component: () => import('../views/HomeView.vue'),
+      component: () => import('../views/KedaiView.vue'),
       meta: {
         bodyClass: 'bg-dashboard',
         showNavbar: true,

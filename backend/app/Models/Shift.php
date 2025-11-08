@@ -21,7 +21,7 @@ class Shift extends Model
 
     public function shifts()
     {
-        return $this->belongsToMany(Shift::class, 'stall_shift')->withPivot('numbers_of_workers');
+        return $this->belongsToMany(Shift::class, 'stall_shift')->withPivot('number_of_workers');
     }
 
 }
