@@ -5,18 +5,31 @@ import Input from '@/components/Input.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
 import Header from '@/components/FormHeader.vue'
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import apiFetch from '@/services/api.js'
+const form = reactive({
+  email: '',
+})
+const router = useRouter()
+const errorMessage = ref(null)
 
-const username = ref('')
-const password = ref('')
-
-const login = () => {
-  console.log('Logging in with:', username.value, password.value)
+async function handleForgotPw() {
+  try {
+    errorMessage.value = null
+    const data = await apiFetch('/api/forgot-pw', {
+      method: 'POST',
+      body: JSON.stringify(form),
+    })
+    sessionStorage.setItem('email_for_reset', form.email)
+    router.push('/verifikasi')
+  } catch (error) {
+    errorMessage.value = error.message
+  }
 }
 </script>
 
 <template>
-  <Bg />
   <header>
     <Simega />
   </header>
@@ -26,7 +39,11 @@ const login = () => {
       subtitle="Tidak perlu khawatir! Masukkan email terdaftar Anda untuk menerima OTP"
       >></Header
     >
-    <Input v-model="email" label="Email" type="email">
+    <p v-if="errorMessage" class="error-message">
+      {{ errorMessage }}
+    </p>
+
+    <Input v-model="form.email" label="Email" type="email">
       <template #icon>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
           <path
@@ -37,9 +54,7 @@ const login = () => {
         </svg>
       </template>
     </Input>
-    <router-link to="/verifikasi">
-      <Button>Kirim</Button>
-    </router-link>
+    <Button @click="handleForgotPw">Kirim</Button>
     <Text to="/">Kembali ke Halaman Login</Text>
   </div>
 </template>

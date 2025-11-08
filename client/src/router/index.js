@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Bg from '@/components/Background.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,17 +14,8 @@ const router = createRouter({
     },
     {
       path: '/resetpassword',
-      name: 'lupa password',
+      name: 'forget password',
       component: () => import('../views/login/ForgotPass.vue'),
-      meta: {
-        backgroundComponent: 'loginbg',
-        showNavbar: false,
-      },
-    },
-    {
-      path: '/pass',
-      name: 'reset',
-      component: () => import('../views/login/ResetPass.vue'),
       meta: {
         backgroundComponent: 'loginbg',
         showNavbar: false,
@@ -41,51 +31,63 @@ const router = createRouter({
       },
     },
     {
-      path: '/home',
-      name: 'home',
-      component: () => import('../views/HomeView.vue'),
+      path: '/pass',
+      name: 'reset',
+      component: () => import('../views/login/ResetPass.vue'),
       meta: {
-        bodyClass: 'bg-dashboard',
-        showNavbar: true,
+        backgroundComponent: 'loginbg',
+        showNavbar: false,
       },
     },
+
     {
-      path: '/jadwal',
-      name: 'jadwal',
-      component: () => import('../views/HomeView.vue'),
+      path: '/',
+      component: { template: '<router-view />' },
       meta: {
         bodyClass: 'bg-dashboard',
         showNavbar: true,
+        requiresAuth: true,
       },
-    },
-    {
-      path: '/kedai',
-      name: 'kedai',
-      component: () => import('../views/HomeView.vue'),
-      meta: {
-        bodyClass: 'bg-dashboard',
-        showNavbar: true,
-      },
-    },
-    {
-      path: '/pegawai',
-      name: 'pegawai',
-      component: () => import('../views/HomeView.vue'),
-      meta: {
-        bodyClass: 'bg-dashboard',
-        showNavbar: true,
-      },
-    },
-    {
-      path: '/penggajian',
-      name: 'penggajian',
-      component: () => import('../views/HomeView.vue'),
-      meta: {
-        bodyClass: 'bg-dashboard',
-        showNavbar: true,
-      },
+      children: [
+        {
+          path: 'home',
+          name: 'home',
+          component: () => import('../views/HomeView.vue'),
+        },
+        {
+          path: 'jadwal',
+          name: 'jadwal',
+          component: () => import('../views/HomeView.vue'),
+        },
+        {
+          path: 'kedai',
+          name: 'kedai',
+          component: () => import('../views/HomeView.vue'),
+        },
+        {
+          path: 'pegawai',
+          name: 'pegawai',
+          component: () => import('../views/HomeView.vue'),
+        },
+        {
+          path: 'penggajian',
+          name: 'penggajian',
+          component: () => import('../views/HomeView.vue'),
+        },
+      ],
     },
   ],
+})
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('token')
+
+  if (to.meta.requiresAuth && !token) {
+    next({ path: '/' })
+  } else if (to.path === '/' && token) {
+    next('/home')
+  } else {
+    next()
+  }
 })
 
 export default router
