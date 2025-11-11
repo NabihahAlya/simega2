@@ -4,15 +4,15 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [vue(), vueDevTools()],
   server: {
-    host: '192.168.0.104', // Ganti dengan IP lokal kamu
-    // Atau kamu bisa coba host: true (lebih mudah jika IP sering berubah)
+    host: '192.168.0.104',
+    host: 'localhost',
   },
   resolve: {
     alias: {
+      vue: 'vue/dist/vue.esm-bundler.js',
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },

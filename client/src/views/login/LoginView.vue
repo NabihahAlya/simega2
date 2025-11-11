@@ -3,6 +3,8 @@ import { reactive, ref } from 'vue'
 import apiFetch from '@/services/api.js'
 import { useRouter } from 'vue-router'
 const router = useRouter()
+const passwordInput = ref(null)
+const loginButton = ref(null)
 const errorMessage = ref(null)
 const form = reactive({
   email: '',
@@ -16,12 +18,16 @@ async function handleLogin() {
       method: 'POST',
       body: JSON.stringify(form),
     })
-    console.log('Login sukses!', data)
     localStorage.setItem('token', data.token)
     router.push('/home')
   } catch (error) {
     console.error('Login gagal:', error.message)
     errorMessage.value = error.message
+    if (loginButton.value) {
+      setTimeout(() => {
+        loginButton.value.blur()
+      }, 50)
+    }
   }
 }
 import Simega from '@/components/icons/Iconsimega.vue'
@@ -34,10 +40,11 @@ import Text from '@/components/Textlogin.vue'
   <header>
     <Simega />
   </header>
-  <div class="login-form">
+
+  <form class="login-form" @submit.prevent="handleLogin">
     <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-    <Input v-model="form.email" label="Email" />
-    <Input v-model="form.password" label="Password" type="password">
+    <Input v-model="form.email" label="Email" @keypress.enter.prevent="passwordInput.focus()" />
+    <Input v-model="form.password" label="Password" type="password" ref="passwordInput">
       <template #icon>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -53,9 +60,10 @@ import Text from '@/components/Textlogin.vue'
         </svg>
       </template>
     </Input>
-    <Button @click="handleLogin">Masuk</Button>
+    <Button type="submit" ref="loginButton">Masuk</Button>
+
     <Text to="/resetpassword">Lupa Password?</Text>
-  </div>
+  </form>
 </template>
 
 <style scoped>

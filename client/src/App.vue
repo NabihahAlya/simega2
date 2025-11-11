@@ -1,12 +1,14 @@
 <script setup>
 import { computed } from 'vue'
-import { RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { watch, shallowRef, defineAsyncComponent, ref } from 'vue'
 import Navbar from '@/components/Navbar.vue'
 import Sidebar from '@/components/Sidebar.vue'
 import Logout from '@/components/Logout.vue'
+import apiFetch from '@/services/api.js'
 
 const route = useRoute()
+const router = useRouter()
 const showNavbar = ref(false)
 const showLogout = ref(false)
 const isSidebarOpen = ref(false)
@@ -17,7 +19,7 @@ const backgroundComponentMap = {
   loginbg: LoginBackground,
 }
 const tampilkanSidebar = computed(() => {
-  return route.meta.showNavbar
+  return route.meta?.showNavbar
 })
 function toggleSidebar() {
   isSidebarOpen.value = !isSidebarOpen.value
@@ -60,12 +62,30 @@ watch(
   },
   { immediate: true, deep: true },
 )
+
+const logout = async () => {
+  const token = localStorage.getItem('token')
+  try {
+    await apiFetch('/api/logout', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+  } catch (error) {
+    console.error('API logout gagal:', error)
+  } finally {
+    localStorage.removeItem('token')
+    router.replace('/')
+    Logoutvalue.value = false
+  }
+}
 </script>
 
 <template>
   <div v-if="isSidebarOpen" class="sidebar-overlay" @click="closeSidebar"></div>
-  <Sidebar :isOpen="isSidebarOpen" v-if="tampilkanSidebar" />
-  <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="handleActualLogout" />
+  <Sidebar :isOpen="isSidebarOpen" v-if="tampilkanSidebar" @close="closeSidebar" />
+  <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="logout" />
 
   <div class="main-container" :class="{ 'content-pushed': isSidebarOpen }">
     <Navbar v-if="showNavbar" @toggle-sidebar="toggleSidebar" @toggle-logout="toggleLogout" />
@@ -91,6 +111,11 @@ watch(
 .app-content {
   position: relative;
   width: 100%;
-  min-height: 100vh;
+}
+
+@media (min-width: 768px) {
+  .main-container.content-pushed {
+    transform: translateX(210px);
+  }
 }
 </style>

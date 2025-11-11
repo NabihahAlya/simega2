@@ -2,6 +2,7 @@
 defineProps({
   isOpen: Boolean,
 })
+const emit = defineEmits(['close'])
 </script>
 
 <template>
@@ -14,7 +15,7 @@ defineProps({
     <nav class="sidebar-nav">
       <ul>
         <li>
-          <router-link to="/home" class="nav-link">
+          <router-link to="/home" class="nav-link" @click="emit('close')">
             <svg
               class="nav-icon"
               viewBox="0 0 81 80"
@@ -31,7 +32,7 @@ defineProps({
         </li>
 
         <li>
-          <router-link to="/jadwal" class="nav-link">
+          <router-link to="/jadwal" class="nav-link" @click="emit('close')">
             <svg
               class="nav-icon"
               viewBox="0 0 75 74"
@@ -48,7 +49,7 @@ defineProps({
         </li>
 
         <li>
-          <router-link to="/kedai" class="nav-link">
+          <router-link to="/kedai" class="nav-link" @click="emit('close')">
             <svg
               class="nav-icon"
               viewBox="0 0 86 70"
@@ -65,7 +66,7 @@ defineProps({
         </li>
 
         <li>
-          <router-link to="/pegawai" class="nav-link">
+          <router-link to="/pegawai" class="nav-link" @click="emit('close')">
             <svg
               class="nav-icon"
               viewBox="0 0 80 80"
@@ -90,7 +91,7 @@ defineProps({
         </li>
 
         <li>
-          <router-link to="/penggajian" class="nav-link">
+          <router-link to="/penggajian" class="nav-link" @click="emit('close')">
             <svg
               class="nav-icon"
               viewBox="0 0 76 80"

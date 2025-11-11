@@ -1,9 +1,11 @@
 <script setup>
-import Navbar from '../components/Navbar.vue'
-import Sidebar from '../components/Sidebar.vue'
-function toggleSidebar() {
-  isSidebarOpen.value = !isSidebarOpen.value
-}
+import TitlePage from '@/components/utilities/TitlePage.vue'
 </script>
 
-<template></template>
+<template>
+ <main class="layout">
+    <TitlePage>Beranda</TitlePage>
+    <div class="scrollable-content">
+    </div>
+  </main>
+</template>

@@ -57,22 +57,44 @@ const router = createRouter({
         {
           path: 'jadwal',
           name: 'jadwal',
-          component: () => import('../views/HomeView.vue'),
+          component: () => import('../views/JadwalView.vue'),
         },
         {
           path: 'kedai',
           name: 'kedai',
-          component: () => import('../views/HomeView.vue'),
+          component: () => import('../views/KedaiView.vue'),
         },
+
         {
           path: 'pegawai',
           name: 'pegawai',
-          component: () => import('../views/HomeView.vue'),
+          component: () => import('../views/PegawaiView.vue'),
         },
         {
           path: 'penggajian',
           name: 'penggajian',
-          component: () => import('../views/HomeView.vue'),
+          component: () => import('../views/PenggajianView.vue'),
+        },
+      ],
+    },
+    {
+      path: '/pegawai',
+      component: { template: '<router-view />' },
+      meta: {
+        bodyClass: 'bg-dashboard',
+        showNavbar: true,
+        requiresAuth: true,
+      },
+      children: [
+        {
+          path: ':id',
+          name: 'pegawai-detail',
+          component: () => import('../views/pegawai/PegawaiDetailView.vue'),
+          meta: {
+            bodyClass: 'bg-dashboard',
+            showNavbar: false,
+            requiresAuth: true,
+          },
         },
       ],
     },

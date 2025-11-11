@@ -33,12 +33,12 @@ async function handleForgotPw() {
   <header>
     <Simega />
   </header>
-  <div class="login-form">
+
+  <form class="login-form" @submit.prevent="handleForgotPw">
     <Header
       title="Lupa Password ?"
       subtitle="Tidak perlu khawatir! Masukkan email terdaftar Anda untuk menerima OTP"
-      >></Header
-    >
+    />
     <p v-if="errorMessage" class="error-message">
       {{ errorMessage }}
     </p>
@@ -54,9 +54,9 @@ async function handleForgotPw() {
         </svg>
       </template>
     </Input>
-    <Button @click="handleForgotPw">Kirim</Button>
+    <Button type="submit">Kirim</Button>
     <Text to="/">Kembali ke Halaman Login</Text>
-  </div>
+  </form>
 </template>
 
 <style scoped>

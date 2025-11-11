@@ -1,8 +1,9 @@
 <script setup>
-import { defineModel, defineProps, ref, computed, onMounted } from 'vue'
-
+import { defineModel, defineProps, ref, computed, onMounted, defineExpose } from 'vue'
+const isPasswordType = computed(() => props.type === 'password')
 const model = defineModel()
-
+const currentType = ref('text')
+const inputRef = ref(null)
 const props = defineProps({
   label: {
     type: String,
@@ -14,13 +15,9 @@ const props = defineProps({
   },
 })
 
-const currentType = ref('text')
-
 onMounted(() => {
   currentType.value = props.type
 })
-
-const isPasswordType = computed(() => props.type === 'password')
 
 function toggleVisibility() {
   if (currentType.value === 'password') {
@@ -29,6 +26,17 @@ function toggleVisibility() {
     currentType.value = 'password'
   }
 }
+
+const focus = () => {
+  if (inputRef.value) {
+    inputRef.value.focus()
+  }
+}
+
+defineExpose({
+  focus,
+  input: inputRef,
+})
 </script>
 
 <template>
@@ -52,7 +60,14 @@ function toggleVisibility() {
       </slot>
     </div>
 
-    <input :type="currentType" class="styled-input" :placeholder="label" v-model="model" />
+    <input
+      :type="currentType"
+      class="styled-input"
+      :placeholder="label"
+      v-model="model"
+      ref="inputRef"
+      name="label"
+    />
 
     <button v-if="isPasswordType" @click="toggleVisibility" type="button" class="visibility-toggle">
       <svg

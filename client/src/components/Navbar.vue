@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 const router = useRouter()
 
-const emit = defineEmits(['toggle-sidebar', 'toggle-logout'])
+const emit = defineEmits(['toggle-sidebar', 'toggle-logout', ])
 defineProps({
   isOpen: Boolean,
 })

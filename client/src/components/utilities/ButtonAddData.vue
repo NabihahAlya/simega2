@@ -13,8 +13,10 @@ import IconAdd from './IconAdd.vue'
 
 <style scoped>
 .container{
-  background-color: orange;
-  margin-bottom: 38px;
+  margin-bottom: 0.1rem;
+  display: flex;
+  justify-content: flex-end; /* Mendorong semua anak ke kanan */
+  padding-right: 3%; /* Ganti 'right: 3%' jadi padding */
 }
 .container-btn-add {
   font-size: 12px;
@@ -25,8 +27,6 @@ import IconAdd from './IconAdd.vue'
   border: none;
   color: #7152AD;
   border-radius: 20px;
-  position: absolute;
-  right: 3%;
 }
 
 .container-btn-add:hover {

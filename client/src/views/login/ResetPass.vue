@@ -90,7 +90,7 @@ async function handleResetPassword() {
         </svg>
       </template>
     </Input>
-    <Button @click="handleResetPassword">Kirim</Button>
+    <Button @click="handleResetPassword">Simpan</Button>
     <Text to="/">Kembali ke Halaman Login</Text>
   </div>
 </template>

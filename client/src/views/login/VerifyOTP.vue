@@ -158,6 +158,7 @@ async function verifyCode() {
         :key="index"
         :ref="(el) => (inputRefs[index - 1] = el)"
         v-model="otp[index - 1]"
+        :id="'otp-' + (index - 1)"
         type="text"
         inputmode="numeric"
         maxlength="1"

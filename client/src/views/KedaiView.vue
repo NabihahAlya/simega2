@@ -1,16 +1,21 @@
 <script setup>
-  import TitlePage from '@/components/utilities/TitlePage.vue';
-  import Navbar from '../components/Navbar.vue'
-  import ButtonAddData from '../components/utilities/ButtonAddData.vue';
-  import FrameStall from './Kedai/FrameStall.vue';
+import TitlePage from '@/components/utilities/TitlePage.vue'
+import ButtonAddData from '../components/utilities/ButtonAddData.vue'
+import FrameStall from './Kedai/FrameStall.vue'
 </script>
 
 <template>
-  <main>
-    <TitlePage />
+  <main class="layout">
+    <TitlePage>Kedai</TitlePage>
     <ButtonAddData />
-    <FrameStall />
-    <FrameStall />
-    <FrameStall />
+    <div class="scrollable-content">
+      <FrameStall />
+      <FrameStall />
+      <FrameStall />
+      <FrameStall />
+      <FrameStall />
+      <FrameStall />
+      <FrameStall />
+    </div>
   </main>
 </template>

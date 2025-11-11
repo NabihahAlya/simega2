@@ -1,9 +1,11 @@
 <script setup>
-import Navbar from '../components/Navbar.vue'
+import TitlePage from '@/components/utilities/TitlePage.vue'
 </script>
 
 <template>
-  <main>
-    <Navbar />
+ <main class="layout">
+    <TitlePage>Penggajian</TitlePage>
+    <div class="scrollable-content">
+    </div>
   </main>
 </template>

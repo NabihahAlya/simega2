@@ -1,17 +1,17 @@
 <template>
   <div class="container-title">
-    <h2>Kedai</h2>
+    <h2><slot></slot></h2>
   </div>
-
 </template>
 
 <style scoped>
-  h2 {
-    font-size: 12;
-    font-weight: bolder;
-    color: #EBE0FF;
-  }
-  .container-title{
-    text-align: center;
-  }
+h2 {
+  padding-top: 0.5rem;
+  font-weight: bolder;
+  color: #ebe0ff;
+  font-size: clamp(18px, 3vw, 22px);
+}
+.container-title {
+  text-align: center;
+}
 </style>
