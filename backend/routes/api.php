@@ -11,13 +11,15 @@ use App\Http\Controllers\Employee\Beranda;
 use App\Http\Controllers\Auth\ForgotPwController;
 use App\Http\Controllers\Auth\ResetPwController;
 use App\Http\Controllers\Auth\VerifyOtpController;
+use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Employee\EmployeesController;
 
 // Route::get('/dashboard', [])->middleware(['auth:sanctum', 'checkRole:employee']);
 Route::post('/login', LoginController::class);
 Route::post('/forgot-pw', [ForgotPwController::class, 'kirimOtp']);
 Route::post('/reset-password', [ResetPwController::class, 'reset']);
 Route::post('/verify-otp', [VerifyOtpController::class, 'cekOtp']);
-
+ 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', function (Request $request) {
         return response()->json([
@@ -52,5 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('Stall', StallController::class);
     Route::apiResource('Shift', ShiftController::class);
     Route::get('/beranda', [Beranda::class, 'index']);
-
+    Route::post('/logout', [LogoutController::class, 'logout']);
+    Route::get('/pegawai', [EmployeesController::class, 'index']);
+    Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
 });
