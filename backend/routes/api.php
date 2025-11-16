@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Crypt;
 // Controller
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Controller\UserController;
 use App\Http\Controllers\Controller\StallController;
 use App\Http\Controllers\Controller\ShiftController;
 use App\Http\Controllers\Employee\Beranda;
@@ -14,6 +15,8 @@ use App\Http\Controllers\Employee\EmployeesController;
 use App\Http\Controllers\Auth\ForgotPwController;
 use App\Http\Controllers\Auth\ResetPwController;
 use App\Http\Controllers\Auth\VerifyOtpController;
+use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Admin\AdminPayrollController;
 use App\Http\Controllers\Employee\EmployeePayrollController;
@@ -27,21 +30,41 @@ Route::post('/forgot-pw', [ForgotPwController::class, 'kirimOtp']);
 Route::post('/reset-password', [ResetPwController::class, 'reset']);
 Route::post('/verify-otp', [VerifyOtpController::class, 'cekOtp']);
 
-// =======================
-// ROUTES BUTUH LOGIN
-// =======================
-Route::middleware(['auth:sanctum'])->group(function () {
+Route::middleware('auth:sanctum')->group(function () {
+    ##########
+    #  User  #
+    ##########
+    Route::get('/user', [UserController::class, 'index']);
+    Route::get('/pegawai', [EmployeesController::class, 'index']);
+    Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
+    // Route::get('/user', function (Request $request) {
+    //     return response()->json([
+    //         'message' => 'Haiii',
+    //         'user' => $request->user()
+    //     ]);
+    // });
 
-    // INFO USER
-    Route::get('/user', function (Request $request) {
-        return response()->json([
-            'message' => 'Haiii',
-            'user' => $request->user()
-        ]);
-    })->middleware('checkRole:employee,admin,super-admin');
+    #########################
+    #  Role and Permission  #
+    #########################
+    Route::apiResource('/roles', RoleController::class);
+    Route::post('/assignroleuser', [RoleController::class, 'assignRoleToUser']);
+    Route::get('/permissions', [PermissionController::class, 'index']);
 
+    ######################
+    #  STALL and SHIFT  #
+    ######################
+    Route::get('/stalls', [StallController::class, 'index'])->middleware('can:view-stall');
+    Route::get('/stalls/{id}', [StallController::class, 'show'])->middleware('can:view-stall');
+    Route::post('/stalls', [StallController::class, 'store'])->middleware('can:add-stall');
+    Route::put('/stalls/{id}', [StallController::class, 'update'])->middleware('can:update-stall');
+    Route::delete('/stalls/{id}', [StallController::class, 'destroy'])->middleware('can:remove-stall');
+    Route::apiResource('/shifts', ShiftController::class);
+
+    ################################
+    #  Payroll Admin and Employee  #
+    ################################
     Route::prefix('admin/payroll')
-    ->middleware(['auth:sanctum','checkRole:admin,super-admin'])
     ->group(function () {
 
         // Tambah data gaji
@@ -59,31 +82,14 @@ Route::middleware(['auth:sanctum'])->group(function () {
             ->whereNumber('month');
     });
 
-
-    // =======================
-    // EMPLOYEE PAYROLL ROUTES
-    // =======================
-    Route::prefix('employee/payroll')
-        ->middleware('checkRole:employee')
-        ->group(function () {
-
-            // List payroll milik pegawai berdasarkan tahun (Januari-Desember)
-            Route::get('/{year}', [EmployeePayrollController::class, 'listByYear'])
-                ->whereNumber('year');
-
-            // Detail payroll milik pegawai pada bulan tertentu
-            Route::get('/detail/{year}/{month}', [EmployeePayrollController::class, 'detail'])
-                ->whereNumber('year')
-                ->whereNumber('month');
-        });
-
-    // =======================
-    // RESOURCE LAINNYA
-    // =======================
+    ###########
+    #  IMAGE  #
+    ###########
     Route::get('/image/{encryptedPath}', function($encryptedPath) {
         try {
             $decrypted = Crypt::decrypt($encryptedPath);
-        } catch (\Illuminate\Contracts\Encryption\DecryptException $e){
+        }
+        catch (DecryptException $e){
             abort(404, 'File not found or invalid encryption.');
         }
         $decrypted = ltrim($decrypted, '/storage/');
@@ -94,20 +100,21 @@ Route::middleware(['auth:sanctum'])->group(function () {
         abort(404, 'File not found.');
     });
 
-    Route::apiResource('Stall', StallController::class);
-    Route::apiResource('Shift', ShiftController::class);
-    Route::get('/beranda', [Beranda::class, 'index']);
     Route::post('/logout', [LogoutController::class, 'logout']);
-    Route::get('/pegawai', [EmployeesController::class, 'index']);
-    Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
+
+    ##################
+    #  Belom Dipake  #
+    ##################
+    Route::get('/beranda', [Beranda::class, 'index']);
+
 });
 
-// =======================
-// FALLBACK ROUTE
-// =======================
+####################
+#  FALLBACK ROUTE  #
+####################
 Route::fallback(function () {
     return response()->json([
         'status' => 'Not Found',
         'message' => 'Route tidak ditemukan.'
-    ], 404);    
+    ], 404);
 });
