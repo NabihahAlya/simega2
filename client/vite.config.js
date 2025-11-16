@@ -7,7 +7,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 export default defineConfig({
   plugins: [vue(), vueDevTools()],
   server: {
-    host: '192.168.0.104',
+    // host: '192.168.0.104',
     host: 'localhost',
   },
   resolve: {
