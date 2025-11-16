@@ -14,22 +14,15 @@ class RegisterController extends Controller
      */
     public function __invoke(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string',
+                    
+            
+        $request->validate([
+                'name' => 'required|string',
             'email' => 'required|email',
             'password' => 'required|string|min:8',
             'confirm_password' => 'required|same:password',
             'role' => 'required'
         ]);
-
-        if ($validator->fails()){
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Validasi data gagal',
-                'erors' => $validator->errors()
-            ], 400);
-        }
-
         try {
             $user = User::create([
                 'name' => $request->name,

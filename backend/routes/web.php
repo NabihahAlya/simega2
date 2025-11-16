@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Storage;
 
 Route::get('/image/{encryptedPath}', function($encryptedPath) {
     try {
-            $decrypted = Crypt::decrypt($encryptedPath);
+        $decrypted = Crypt::decrypt($encryptedPath);
     } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
         abort(404, 'File not found or invalid encryption.');
     }
