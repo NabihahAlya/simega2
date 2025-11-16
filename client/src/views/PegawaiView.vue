@@ -3,11 +3,12 @@ import TitlePage from '@/components/utilities/TitlePage.vue'
 import ButtonAddData from '../components/utilities/ButtonAddData.vue'
 import Search from '@/components/Search.vue'
 import List from '@/components/EmployeeList.vue'
+import AddEmployeeForm from '@/components/AddEmployee.vue'
 import { ref, onMounted } from 'vue'
 
 const pegawaiList = ref([])
 const isLoading = ref(true)
-
+const isModalOpen = ref(false)
 async function fetchPegawai() {
   const token = localStorage.getItem('token')
 
@@ -40,6 +41,14 @@ async function fetchPegawai() {
   }
 }
 
+function openModal() {
+  isModalOpen.value = true
+}
+
+function closeModal() {
+  isModalOpen.value = false
+}
+
 onMounted(() => {
   fetchPegawai()
 })
@@ -48,11 +57,13 @@ onMounted(() => {
 <template>
   <main class="layout">
     <TitlePage>Pegawai</TitlePage>
-    <ButtonAddData />
+    <ButtonAddData @click="openModal" />
     <Search />
     <div class="scrollable-content">
       <List :pegawaiList="pegawaiList" :isLoading="isLoading" />
     </div>
+
+    <AddEmployeeForm v-if="isModalOpen" @close="closeModal" />
   </main>
 </template>
 
