@@ -1,4 +1,4 @@
-<script setup>
+<!-- <script setup>
 import { reactive, ref } from 'vue'
 import apiFetch from '@/services/api.js'
 import { useRouter } from 'vue-router'
@@ -74,4 +74,10 @@ import Text from '@/components/Textlogin.vue'
   align-items: center;
   margin-top: 25vh;
 }
-</style>
+</style> -->
+
+<template>
+  <div>HALO, INI HALAMAN LOGIN (TEST)</div>
+</template>
+<script setup>
+</script>
