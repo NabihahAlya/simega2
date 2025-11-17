@@ -1,16 +1,15 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { BASE_URL, BASE_API_URL } from '@/config'
 
 const route = useRoute()
 const pegawai = ref(null)
 const isLoading = ref(true)
 
-const serverUrl = 'http://localhost:8000'
-
 const imageUrl = computed(() => {
   if (pegawai.value && pegawai.value.foto_path) {
-    return `${serverUrl}/storage/${pegawai.value.foto_path}`
+    return `${BASE_URL}/storage/${pegawai.value.foto_path}`
   }
   return 'https://api.builder.io/api/v1/image/assets/TEMP/28cd33f88f77c8be19ee72d2b0ab91edea3a7484?width=514'
 })
@@ -31,7 +30,7 @@ async function fetchPegawaiDetail() {
   }
 
   try {
-    const response = await fetch(`${serverUrl}/api/pegawai/${pegawaiId}`, {
+    const response = await fetch(`${BASE_API_URL}/api/pegawai/${pegawaiId}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,

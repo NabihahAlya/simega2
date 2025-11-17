@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { watch, shallowRef, defineAsyncComponent, ref } from 'vue'
 import Navbar from '@/components/Navbar.vue'
@@ -9,6 +9,7 @@ import apiFetch from '@/services/api.js'
 
 const route = useRoute()
 const router = useRouter()
+const user = ref(null)
 const showNavbar = ref(false)
 const showLogout = ref(false)
 const isSidebarOpen = ref(false)
@@ -80,11 +81,40 @@ const logout = async () => {
     Logoutvalue.value = false
   }
 }
+
+
+async function fetchUser() {
+  const token = localStorage.getItem('token')
+
+  if (!token) {
+    return
+  }
+
+  try {
+    const data = await apiFetch('/api/user', {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json'
+      },
+    })
+
+    user.value = data.data
+    console.log(data.data)
+    // isLoading.value = false
+  } catch (error) {
+    console.error('Gagal mengambil data user:', error)
+  }
+}
+
+onMounted(() => {
+  fetchUser()
+})
 </script>
 
 <template>
   <div v-if="isSidebarOpen" class="sidebar-overlay" @click="closeSidebar"></div>
-  <Sidebar :isOpen="isSidebarOpen" v-if="tampilkanSidebar" @close="closeSidebar" />
+  <Sidebar :dataUser="user || {}" :isOpen="isSidebarOpen" v-if="tampilkanSidebar" @close="closeSidebar" />
   <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="logout" />
 
   <div class="main-container" :class="{ 'content-pushed': isSidebarOpen }">

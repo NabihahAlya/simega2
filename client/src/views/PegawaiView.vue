@@ -4,6 +4,7 @@ import ButtonAddData from '../components/utilities/ButtonAddData.vue'
 import Search from '@/components/Search.vue'
 import List from '@/components/EmployeeList.vue'
 import AddEmployeeForm from '@/components/AddEmployee.vue'
+import apiFetch from '@/services/api.js'
 import { ref, onMounted } from 'vue'
 
 const pegawaiList = ref([])
@@ -18,7 +19,7 @@ async function fetchPegawai() {
   }
 
   try {
-    const response = await fetch('http://localhost:8000/api/pegawai', {
+    const data = await apiFetch('/api/pegawai', {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -27,13 +28,6 @@ async function fetchPegawai() {
       },
     })
 
-    if (!response.ok) {
-      const errorData = await response.json()
-      console.error('Gagal mengambil data, server merespon:', errorData)
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-
-    const data = await response.json()
     pegawaiList.value = data.data
     isLoading.value = false
   } catch (error) {

@@ -19,7 +19,9 @@ async function handleLogin() {
       body: JSON.stringify(form),
     })
     localStorage.setItem('token', data.token)
-    router.push('/home')
+    router.push('/home').then(() => {
+        window.location.reload();
+      });
   } catch (error) {
     console.error('Login gagal:', error.message)
     errorMessage.value = error.message

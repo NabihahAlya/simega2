@@ -58,7 +58,7 @@ class AllSeeder extends Seeder
                            Oro-oro Dowo, Kec. Klojen, Kota Malang, Jawa Timur 65119';
         $stall_1->status = 'Open';
         $stall_1->location = DB::raw("POINT(112.6260995,-7.9748998)");
-        $stall_1->image = Crypt::encrypt('/storage/uploads/1762450900_image 1.png');
+        $stall_1->image = Crypt::encrypt('/storage/uploads/sebastien.png');
         $stall_1->save();
 
         $stall_2 = new Stall();
