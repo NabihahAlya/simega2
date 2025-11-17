@@ -10,8 +10,7 @@ class Shift extends Model
 
     protected $fillable = [
         'start_time',
-        'finish_time',
-        'number_of_wrokers'
+        'finish_time'
     ];
 
 
@@ -19,9 +18,9 @@ class Shift extends Model
      * Relation table shift M-to-M
      */
 
-    public function shifts()
+    public function stalls()
     {
-        return $this->belongsToMany(Shift::class, 'stall_shift')->withPivot('number_of_workers');
+        return $this->belongsToMany(Shift::class, 'stall_shift', 'shift_id', 'stall_id',)->withPivot('number_of_workers');
     }
 
 }

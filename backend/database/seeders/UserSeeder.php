@@ -6,6 +6,7 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use App\Models\User;
 
+
 class UserSeeder extends Seeder
 {
     /**
@@ -16,10 +17,7 @@ class UserSeeder extends Seeder
         User::create([
             'name' => 'ggmu',
             'email' => 'superadmin@galangpramudya0101.com',
-            'password' => bcrypt('admin123'),
-            'role' => 'employee'
+            'password' => bcrypt('admin123')
         ]);
-
-        
     }
 }

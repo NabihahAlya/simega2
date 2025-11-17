@@ -13,9 +13,6 @@ import FrameStall from './Kedai/FrameStall.vue'
       <FrameStall />
       <FrameStall />
       <FrameStall />
-      <FrameStall />
-      <FrameStall />
-      <FrameStall />
     </div>
   </main>
 </template>

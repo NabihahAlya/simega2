@@ -41,19 +41,33 @@ class StallSeeder extends Seeder
         $stall_3->image = Crypt::encrypt('/storage/uploads/klodjendjaja.png');
         $stall_3->save();
 
-        Shift::create([
+        $shift1 = Shift::create([
             'start_time' => '07:00:00',
             'finish_time' => '12:00:00',
         ]);
 
-        Shift::create([
+        $shift2 = Shift::create([
             'start_time' => '12:00:00',
             'finish_time' => '17:00:00',
         ]);
 
-        Shift::create([
+        $shift3 = Shift::create([
             'start_time' => '17:00:00',
             'finish_time' => '22:00:00',
         ]);
+
+
+        $shift1->stalls()->attach($stall_1->id, ['numbers_of_workers' => 2]);
+        $shift2->stalls()->attach($stall_1->id, ['numbers_of_workers' => 2]);
+        $shift3->stalls()->attach($stall_1->id, ['numbers_of_workers' => 2]);
+
+        $shift1->stalls()->attach($stall_2->id, ['numbers_of_workers' => 1]);
+        $shift2->stalls()->attach($stall_2->id, ['numbers_of_workers' => 2]);
+        $shift3->stalls()->attach($stall_2->id, ['numbers_of_workers' => 2]);
+
+        $shift1->stalls()->attach($stall_3->id, ['numbers_of_workers' => 1]);
+        $shift2->stalls()->attach($stall_3->id, ['numbers_of_workers' => 2]);
+        $shift3->stalls()->attach($stall_3->id, ['numbers_of_workers' => 3]);
+
     }
 }

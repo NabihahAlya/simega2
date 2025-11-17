@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->enum('role', ['super-admin', 'admin', 'employee'])->default('employee')->after('name');
+        Schema::table('payrolls', function (Blueprint $table) {
+            $table->unique(['employee_id', 'period_id']);
         });
     }
 
@@ -21,8 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            //
+        Schema::table('payrolls', function (Blueprint $table) {
+            $table->dropUnique(['employee_id', 'period_id']);
         });
     }
 };

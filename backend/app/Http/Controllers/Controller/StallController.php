@@ -22,12 +22,12 @@ class StallController extends Controller
      */
     public function index()
     {
-        $stalls = Stall::get();
+            $stalls = Stall::get();
 
-        return response()->json([
-            'message' => 'Success',
-            'data' => $stalls
-        ], 200);
+            return response()->json([
+                'message' => 'Berhasil mengambil data kedai',
+                'data' => $stalls
+            ], 200);
     }
 
     /**
@@ -35,33 +35,29 @@ class StallController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $request->validate([
+            'name' => 'required|string',
             'address' => 'required|min:8',
             'location' => 'required|string',
-            'status' => 'required|in:Open,Closed',
-            'image' => 'required|image|mimes:jpeg,png,jpg,svg|max:2048'
+            'image' => 'required|image|mimes:jpeg,png,jpg,svg|max:2048',
+            'shifts'               => 'sometimes|array',
+            'shifts.*.start_time'  => 'required_with:shifts|date_format:H:i:s',
+            'shifts.*.finish_time' => 'required_with:shifts|date_format:H:i:s',
+            'shifts.*.number_of_workers' => 'required_with:shifts|integer|min:1'
         ]);
-
-        if ($validator->fails()){
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Validasi data gagal',
-                'erors' => $validator->errors()
-            ], 400);
-        }
 
         list($latitude, $longitude) = explode(',', $request->location);
 
         if ($request->hasFile('image') && $request->file('image')->isValid()) {
             $file = $request->file('image');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->storeAs('uploads', $filename, 'public');
             if (!$file->isValid()){
                 return response()->json([
                     'status' => 'error',
                     'message' => 'File image tidak valid'
-                ], 400);
+                ], 500);
             }
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $request->image->move(public_path('storage/uploads'), $filename);
             $fileUrl = Storage::url('uploads/' . $filename);
             $encryptedFile = Crypt::encrypt($fileUrl);
         }
@@ -69,15 +65,41 @@ class StallController extends Controller
         $stall = new Stall();
         $stall->name = $request->name;
         $stall->address = $request->address;
-        $stall->status = $request->status;
         $stall->location = DB::raw("POINT(" . $longitude . ", " . $latitude . ")");
         $stall->image = $encryptedFile;
         $stall->save();
 
+
+        if($request->shifts){
+            foreach($request->shifts as $s){
+                $start_time = $s['start_time'];
+                $finish_time = $s['finish_time'];
+                $number_of_workers = $s['number_of_workers'];
+                $shift = Shift::where('start_time', $start_time,)->where('finish_time', $finish_time)->first();
+                if ($shift) {
+                    $shift->stalls()->attach($stall->id, ['number_of_workers' => $number_of_workers]);
+                } else {
+                    $shift = new Shift();
+                    $shift->start_time = $start_time;
+                    $shift->finish_time = $finish_time;
+                    $shift->save();
+                    $shift->stalls()->attach($stall_id, ['number_of_workers' => $number_of_workers]);
+                }
+            }
+        }
+
         return response()->json([
-            'status' => 'success',
             'message' => 'Data kedai berhasil dibuat!',
-            'stall' => $stall
+            'data' => [
+                "id" => $stall->id,
+                "name" => $stall->name,
+                "address" => $stall->address,
+                "location" => ["longitude" => $longitude, "latitude" => $latitude],
+                "image" =>  $stall->image,
+                "shifts" => $stall->shifts,
+                "created_at" => $stall->created_at,
+                "updated_at" => $stall->updated_at
+            ]
         ], 201);
     }
 
@@ -86,18 +108,19 @@ class StallController extends Controller
      */
     public function show(string $id)
     {
-        try {
-            $stall = Stall::find($id);
+        $stall = Stall::find($id);
+
+        if($stall == null){
             return response()->json([
-                'message' => 'Success',
-                'data' => $stall,
-            ], 200);
-        } catch (ModelNotFoundException $e) {
-            return response()->json([
-                'message' => 'Stall not found',
-                'data' => null,
+                'message' => 'Kedai tidak ditemukan',
+                'data' => [],
             ], 404);
         }
+        return response()->json([
+            'message' => 'Berhasil mendapatkan data kedai',
+            'data' => $stall,
+        ], 200);
+
     }
 
 
@@ -106,11 +129,105 @@ class StallController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $project = Stall::find($id);
-        $project->name = $request->name;
-        $project->address = $request->address;
-        $project->save();
-        return response()->json($project);
+        $request->validate([
+            'name' => 'required|string',
+            'address' => 'required|min:8',
+            'location' => 'required|string',
+            'image' => 'image|mimes:jpeg,png,jpg,svg|max:2048',
+            'shifts'               => 'sometimes|array',
+            'shifts.*.start_time'  => 'required_with:shifts|date_format:H:i:s',
+            'shifts.*.finish_time' => 'required_with:shifts|date_format:H:i:s',
+            'shifts.*.number_of_workers' => 'required_with:shifts|integer|min:1'
+        ]);
+
+        $stall = Stall::find($id);
+        if($stall == null){
+            return response()->json([
+                'message' => 'Kedai tidak ditemukan',
+                'data' => [],
+            ], 404);
+        }
+
+        $stall->name = ($stall->name != $request->name) ? $request->name : $stall->name;
+        $stall->address = ($stall->address != $request->address) ? $request->address : $stall->address;
+
+        list($latitude_req, $longitude_req) = explode(',', $request->location);
+
+        if ($stall->location['latitude'] != $latitude_req || $stall->location['longitude'] != $longitude_req) {
+            $latitude = $latitude_req;
+            $longitude = $longitude_req;
+        } else {
+            $latitude = $stall->location['latitude'];
+            $longitude = $stall->location['longitude'];
+        }
+        $stall->location = DB::raw("POINT(" . $longitude . ", " . $latitude . ")");
+
+        if ($request->hasFile('image') ){
+            $image_path = Crypt::decrypt($stall->image);
+            if (str_starts_with($image_path, '/storage/')) {
+                $image_path = substr($image_path, strlen('/storage/'));
+            }
+
+            if ($stall->image && Storage::disk('public')->exists($image_path)) {
+                Storage::disk('public')->delete($image_path);
+            }
+
+            $file = $request->file('image');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->storeAs('uploads', $filename, 'public');
+            if (!$file->isValid()){
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'File image tidak valid'
+                ], 500);
+            }
+            $fileUrl = Storage::url('uploads/' . $filename);
+            $encryptedFile = Crypt::encrypt($fileUrl);
+            $stall->image = $encryptedFile;
+
+        }
+
+        $stall->save();
+        $shifts = [];
+        if($request->shifts){
+            foreach($request->shifts as $s){
+                $start_time_req = $s['start_time'];
+                $finish_time_req = $s['finish_time'];
+                $number_of_workers_req = $s['number_of_workers'];
+                $shift = Shift::where('start_time', $start_time_req,)->where('finish_time', $finish_time_req)->first();
+                if ($shift) {
+                    $existingShift = DB::table('stall_shift')
+                    ->where('stall_id', $stall->id)
+                    ->where('shift_id', $shift->id)
+                    ->first();
+                    $shifts[] = $shift;
+                    if ($existingShift == null){
+                        $shift->stalls()->attach($stall->id, ['number_of_workers' => $number_of_workers_req]);
+                    }
+                } else{
+                    $shift = new Shift();
+                    $shift->start_time = $start_time_req;
+                    $shift->finish_time = $finish_time_req;
+                    $shift->save();
+                    $shifts[] = $shift;
+                    $shift->stalls()->attach($stall->id, ['number_of_workers' => $number_of_workers_req]);
+                }
+            }
+        }
+
+        return response()->json([
+            'message' => 'Data kedai berhasil diubah!',
+            'data' => [
+                "id" => $stall->id,
+                "name" => $stall->name,
+                "address" => $stall->address,
+                "location" => ["longitude" => $longitude, "latitude" => $latitude],
+                "image" =>  $stall->image,
+                "shifts" => $shift,
+                "created_at" => $stall->created_at,
+                "updated_at" => $stall->updated_at
+            ]
+        ], 201);
     }
 
     /**
@@ -118,19 +235,24 @@ class StallController extends Controller
      */
     public function destroy(string $id)
     {
-        Stall::destroy($id);
-        return response()->json(['message' => 'Deleted']);
-    }
-
-    public function addShiftToStall($stallId, $shiftId, $number_of_workers)
-    {
-        $shift = Shift::find($stallId);
-
-        if ($shift) {
-            $shift->stalls()->attach($stallId, ['numbers_of_workers' => $number_of_workers]);
-            return response()->json(['message' => 'Shift added to stall successfully!']);
+        $stall = Stall::find($id);
+        if (!$stall){
+            return response()->json([
+                'message' => 'Kedai tidak ditemukan'
+            ], 404);
         }
 
-        return response()->json(['message' => 'Shift not found'], 404);
+        $image_path = Crypt::decrypt($stall->image);
+
+        if (str_starts_with($image_path, '/storage/')) {
+            $image_path = substr($image_path, strlen('/storage/'));
+        }
+
+        if ($stall->image && Storage::disk('public')->exists($image_path)) {
+            Storage::disk('public')->delete($image_path);
+        }
+
+        Stall::destroy($id);
+        return response()->json(['message' => 'Data kedai berhasil dihapus']);
     }
 }
