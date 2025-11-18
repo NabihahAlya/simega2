@@ -30,11 +30,11 @@ Route::post('/forgot-pw', [ForgotPwController::class, 'kirimOtp']);
 Route::post('/reset-password', [ResetPwController::class, 'reset']);
 Route::post('/verify-otp', [VerifyOtpController::class, 'cekOtp']);
 
+Route::get('/user', [UserController::class, 'index']);
 Route::middleware('auth:sanctum')->group(function () {
     ##########
     #  User  #
     ##########
-    Route::get('/user', [UserController::class, 'index']);
     Route::get('/pegawai', [EmployeesController::class, 'index']);
     Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
     // Route::get('/user', function (Request $request) {
