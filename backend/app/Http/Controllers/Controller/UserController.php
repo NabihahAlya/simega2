@@ -13,8 +13,7 @@ class UserController extends Controller
         $views = [];
         $permissions = [];
         $roles = $user->roles;
-        $all_permissions = $user->all_permissions;
-        $all_permissions = $all_permissions->toArray();
+        $all_permissions = $user->getAllPermissions()->pluck('name')->toArray();
 
         ## GET ROLE NAME
         $rolesName = [];
@@ -32,7 +31,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Haiii',
-            'user' => [
+            'data' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,

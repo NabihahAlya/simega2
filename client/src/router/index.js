@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { BASE_API_URL } from '@/config.js'
 
 const router = createRouter({
   history: createWebHistory('/simega/'),
@@ -100,14 +101,32 @@ const router = createRouter({
     },
   ],
 })
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const token = localStorage.getItem('token')
 
   if (to.meta.requiresAuth && !token) {
-    next({ path: '/' })
-  } else if (to.path === '/' && token) {
-    next('/home')
-  } else {
+    return next({ path: '/' })
+  }else if (to.path === '/' && token) {
+    try {
+      const response = await fetch(BASE_API_URL + '/api/verify-token', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      if (response.status == 200) {
+        return next('/home')
+      } else {
+
+        localStorage.removeItem('token')
+        return next('/')
+      }
+    } catch (error) {
+      console.error('Error memverifikasi token:', error)
+      return next('/')
+    }
+
+  } else{
     next()
   }
 })

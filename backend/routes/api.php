@@ -29,6 +29,26 @@ Route::post('/register', RegisterController::class);
 Route::post('/forgot-pw', [ForgotPwController::class, 'kirimOtp']);
 Route::post('/reset-password', [ResetPwController::class, 'reset']);
 Route::post('/verify-otp', [VerifyOtpController::class, 'cekOtp']);
+Route::middleware('auth:sanctum')->get('/verify-token', function (Request $request) {
+    return response()->json(['message' => 'Token is valid']);
+});
+###########
+#  IMAGE  #
+###########
+Route::get('/image/{encryptedPath}', function($encryptedPath) {
+    try {
+        $decrypted = Crypt::decrypt($encryptedPath);
+    }
+    catch (DecryptException $e){
+        abort(404, 'File not found or invalid encryption.');
+    }
+    $decrypted = ltrim($decrypted, '/storage/');
+    $decrypted = 'app/public/' . $decrypted;
+    if (file_exists(storage_path($decrypted))) {
+        return response()->file(storage_path($decrypted));
+    }
+    abort(404, 'File not found.');
+});
 
 Route::get('/user', [UserController::class, 'index']);
 Route::middleware('auth:sanctum')->group(function () {
@@ -37,12 +57,6 @@ Route::middleware('auth:sanctum')->group(function () {
     ##########
     Route::get('/pegawai', [EmployeesController::class, 'index']);
     Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
-    // Route::get('/user', function (Request $request) {
-    //     return response()->json([
-    //         'message' => 'Haiii',
-    //         'user' => $request->user()
-    //     ]);
-    // });
 
     #########################
     #  Role and Permission  #
@@ -80,24 +94,6 @@ Route::middleware('auth:sanctum')->group(function () {
             ->whereNumber('employee_id')
             ->whereNumber('year')
             ->whereNumber('month');
-    });
-
-    ###########
-    #  IMAGE  #
-    ###########
-    Route::get('/image/{encryptedPath}', function($encryptedPath) {
-        try {
-            $decrypted = Crypt::decrypt($encryptedPath);
-        }
-        catch (DecryptException $e){
-            abort(404, 'File not found or invalid encryption.');
-        }
-        $decrypted = ltrim($decrypted, '/storage/');
-        $decrypted = 'app/public/' . $decrypted;
-        if (file_exists(storage_path($decrypted))) {
-            return response()->file(storage_path($decrypted));
-        }
-        abort(404, 'File not found.');
     });
 
     Route::post('/logout', [LogoutController::class, 'logout']);

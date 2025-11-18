@@ -2,6 +2,16 @@
 import IconClock from './IconClock.vue'
 import IconLocation from './IconLocation.vue'
 import IconPen from './IconPen.vue'
+import { BASE_API_URL } from '@/config.js'
+
+
+defineProps({
+  dataStall: {
+    type: Object,
+    required: true,
+    default: () => {}
+  }
+})
 </script>
 
 <template>
@@ -9,20 +19,17 @@ import IconPen from './IconPen.vue'
     <div class="line"></div>
     <div class="container-kedai">
       <div class="container-image">
-        <img src="@/assets/lambo.jpg" alt="KedaiImage" class="image" />
+        <img :src="BASE_API_URL + '/api/image/' + dataStall.image"  alt="KedaiImage" class="image" />
       </div>
       <div class="data">
-        <div class="title-frame">Kedai Sebastien</div>
+        <div class="title-frame">Kedai {{ dataStall.name }}</div>
         <div class="location">
           <div class="location-icon">
             <IconLocation />
           </div>
           <div class="location-text">
-            <p>-7.9732172, 112.6342628</p>
-            <p>
-              Jl. Jenderal Basuki Rahmat Gg. 8 No.92, Oro-oro Dowo, Kec. Klojen, Kota Malang, Jawa
-              Timur 65119
-            </p>
+            <p>{{ dataStall.location.latitude }}, {{ dataStall.location.longitude }}</p>
+            <p>{{ dataStall.address }}</p>
           </div>
         </div>
         <div class="shift">
@@ -30,9 +37,7 @@ import IconPen from './IconPen.vue'
             <IconClock />
           </div>
           <div class="shift-text">
-            <div class="shift-data">Shift 1: 07:00 - 12:00</div>
-            <div class="shift-data">Shift 2: 12:00 - 17:00</div>
-            <div class="shift-data">Shift 3: 17:00 - 22:00</div>
+            <div class="shift-data" v-for="(shift, index) in dataStall.shifts">Shift {{ index+1  }}: {{ shift.start_time.slice(0,5) }} - {{ shift.finish_time.slice(0,5) }}</div>
           </div>
           <div class="edit-icon">
             <IconPen />

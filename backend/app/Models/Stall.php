@@ -46,21 +46,19 @@ class Stall extends Model
 
     public static function find($id)
     {
-        $stall = Stall::with('shifts')
-                      ->selectRaw('id, name, address, ST_AsText(location) as location, image, created_at, updated_at')
-                      ->where('id', $id)
-                      ->first();
+        $stall = DB::table('stalls')
+            ->selectRaw('id, name, address, ST_AsText(location) as location, image, created_at, updated_at')->where('id', $id)->first();
 
         if ($stall) {
             $stall->location = self::mapLocation($stall->location);
-            return $stall;
-        }
-
-        $stall->shifts = DB::table('shifts')
+            $stall->shifts = DB::table('shifts')
             ->join('stall_shift', 'shifts.id', '=', 'stall_shift.shift_id')
             ->where('stall_shift.stall_id', $stall->id)
             ->select('shifts.id', 'shifts.start_time', 'shifts.finish_time', 'stall_shift.number_of_workers', 'shifts.created_at', 'shifts.updated_at')
             ->get();
+
+            return $stall;
+        }
 
         return null;
     }
