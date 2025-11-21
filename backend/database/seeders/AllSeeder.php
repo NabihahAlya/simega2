@@ -37,7 +37,9 @@ class AllSeeder extends Seeder
         Permission::create(['name' => 'update-employee', 'guard_name' => 'sanctum']);
         Permission::create(['name' => 'remove-employee', 'guard_name' => 'sanctum']);
 
-        $role = Role::create(['name' => 'admin','guard_name' => 'sanctum']);
+        $superAdmin = Role::create(['name' => 'superadmin', 'guard_name' => 'sanctum']);
+        $admin      = Role::create(['name' => 'admin', 'guard_name' => 'sanctum']);
+        $employee   = Role::create(['name' => 'employee', 'guard_name' => 'sanctum']);
         $permissions = ['view-stall', 'add-stall', 'update-stall', 'remove-stall'];
 
         foreach($permissions as $p){
@@ -45,9 +47,9 @@ class AllSeeder extends Seeder
         }
 
         $user = User::create([
-            'name' => 'ggmu',
-            'email' => 'superadmin@galangpramudya0101.com',
-            'password' => bcrypt('admin123')
+            'name' => 'superadmin',
+            'email' => 'superadmin@gmail.com',
+            'password' => bcrypt('superadmin123')
         ]);
 
         $user->assignRole($role);

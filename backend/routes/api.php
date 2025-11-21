@@ -50,14 +50,18 @@ Route::get('/image/{encryptedPath}', function($encryptedPath) {
     abort(404, 'File not found.');
 });
 
-Route::get('/user', [UserController::class, 'index']);
+
 Route::middleware('auth:sanctum')->group(function () {
     ##########
     #  User  #
     ##########
     Route::get('/pegawai', [EmployeesController::class, 'index']);
+  
+    Route::get('/user', [UserController::class, 'index']);
+    Route::post('/add', [EmployeesController::class, 'store']);
     Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
-
+    Route::put('/pegawai/{id}', [EmployeesController::class, 'update']);
+    Route::delete('/pegawai/{id}', [EmployeesController::class, 'destroy']);
     #########################
     #  Role and Permission  #
     #########################
@@ -97,6 +101,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::post('/logout', [LogoutController::class, 'logout']);
+
 
     ##################
     #  Belom Dipake  #

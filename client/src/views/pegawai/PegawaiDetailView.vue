@@ -1,18 +1,52 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { BASE_URL, BASE_API_URL } from '@/config'
+import { BASE_API_URL } from '@/config'
+import AddEmployeeForm from '@/components/AddEmployee.vue'
+import Toast from '@/components/utilities/Toast.vue'
+import { useAuthStore } from '@/stores/auth'
 
+const authStore = useAuthStore()
 const route = useRoute()
 const pegawai = ref(null)
 const isLoading = ref(true)
+const isModalOpen = ref(false)
+const showToast = ref(false)
+const toastMessage = ref('')
+const toastType = ref('success')
+const triggerToast = (msg, type = 'success') => {
+  toastMessage.value = msg
+  toastType.value = type
+  showToast.value = true
+}
 
-const imageUrl = computed(() => {
-  if (pegawai.value && pegawai.value.foto_path) {
-    return `${BASE_URL}/storage/${pegawai.value.foto_path}`
+const canEdit = () => {
+  if (!pegawai.value || !pegawai.value.user) return false
+  const currentUser = authStore.user
+  if (!currentUser || !currentUser.roles) return false
+  const hasRole = (roles, roleName) => {
+    return roles.some((r) => {
+      if (typeof r === 'string') {
+        return r.toLowerCase() === roleName.toLowerCase()
+      }
+      if (r.name) {
+        return r.name.toLowerCase() === roleName.toLowerCase()
+      }
+      return false
+    })
   }
-  return 'https://api.builder.io/api/v1/image/assets/TEMP/28cd33f88f77c8be19ee72d2b0ab91edea3a7484?width=514'
-})
+  const iAmSuperAdmin = hasRole(currentUser.roles, 'superadmin')
+  const iAmAdmin = hasRole(currentUser.roles, 'admin')
+  const targetUser = pegawai.value.user
+  const targetRoles = targetUser.roles || []
+  const targetIsAdmin = hasRole(targetRoles, 'admin')
+  if (iAmSuperAdmin) return true
+  if (iAmAdmin) {
+    if (targetIsAdmin) return false
+    return true
+  }
+  return false
+}
 
 async function fetchPegawaiDetail() {
   const token = localStorage.getItem('token')
@@ -28,7 +62,6 @@ async function fetchPegawaiDetail() {
     isLoading.value = false
     return
   }
-
   try {
     const response = await fetch(`${BASE_API_URL}/api/pegawai/${pegawaiId}`, {
       method: 'GET',
@@ -51,6 +84,41 @@ async function fetchPegawaiDetail() {
   } finally {
     isLoading.value = false
   }
+}
+
+async function handleSimpan(formData) {
+  const token = localStorage.getItem('token')
+  const id = route.params.id
+  try {
+    const response = await fetch(`${BASE_API_URL}/api/pegawai/${id}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+      body: formData,
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error('Server Error:', errorText)
+      throw new Error('Gagal update')
+    }
+
+    triggerToast('Data berhasil diperbarui!', 'success')
+    closeModal()
+    fetchPegawaiDetail()
+  } catch (error) {
+    triggerToast('Gagal update data.', 'error')
+  }
+}
+
+function openModal() {
+  isModalOpen.value = true
+}
+
+function closeModal() {
+  isModalOpen.value = false
 }
 
 onMounted(() => {
@@ -85,7 +153,7 @@ onMounted(() => {
           </button>
         </RouterLink>
 
-        <button class="edit-button">
+        <button class="edit-button" @click="openModal" v-if="canEdit()">
           <svg
             width="18"
             height="18"
@@ -182,6 +250,26 @@ onMounted(() => {
               <svg
                 width="36"
                 height="36"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M20 15.5C18.75 15.5 17.55 15.3 16.45 14.9C16.1 14.75 15.7 14.85 15.4 15.15L13.1 17.4C10.25 15.95 7.85 13.55 6.4 10.7L8.65 8.4C8.95 8.1 9.05 7.7 8.9 7.35C8.5 6.25 8.3 5.05 8.3 3.8C8.3 3.3 7.9 2.9 7.4 2.9H3.5C3 2.9 2.5 3.4 2.5 3.9C2.5 13.75 10.25 21.5 20.1 21.5C20.6 21.5 21.1 21 21.1 20.5V16.6C21.1 16.1 20.7 15.7 20.2 15.7H20Z"
+                  fill="black"
+                />
+              </svg>
+            </div>
+            <div class="info-text">
+              <span class="info-label">Nomor Telepon</span>
+              <span class="info-value">{{ pegawai.phone_number }}</span>
+            </div>
+          </div>
+          <div class="info-card">
+            <div class="info-icon">
+              <svg
+                width="36"
+                height="36"
                 viewBox="0 0 36 36"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -208,7 +296,14 @@ onMounted(() => {
     <div v-if="!isLoading && !pegawai" class="loading-container">
       <span>Gagal memuat data pegawai.</span>
     </div>
+    <AddEmployeeForm
+      v-if="isModalOpen"
+      :dataToEdit="pegawai"
+      @close="closeModal"
+      @submit-data="handleSimpan"
+    />
   </div>
+  <Toast v-if="showToast" :message="toastMessage" :type="toastType" @close="showToast = false" />
 </template>
 
 <style scoped>
@@ -239,7 +334,6 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 25px;
   width: 100%;
   box-sizing: border-box;
 }
@@ -283,7 +377,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 30px;
+  margin-bottom: 1em;
 }
 
 .profile-image-wrapper {
@@ -425,7 +519,7 @@ onMounted(() => {
   }
 
   .page-background {
-    padding: 3rem 0;
+    padding: 2rem 0;
     height: 100svh;
   }
 
@@ -448,7 +542,7 @@ onMounted(() => {
     align-items: center;
     width: 70%;
     margin: 0 auto;
-    padding-top: 20px;
+    padding-top: 1em;
   }
 }
 </style>

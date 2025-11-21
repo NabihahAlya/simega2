@@ -4,8 +4,8 @@ async function apiFetch(endpoint, options = {}) {
   const url = `${BASE_API_URL}${endpoint}`
 
   const defaultHeaders = {
-    'Content-Type': 'application/json',
     Accept: 'application/json',
+    'Content-Type': 'application/json',
   }
 
   const token = localStorage.getItem('token')

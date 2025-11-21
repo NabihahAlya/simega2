@@ -6,12 +6,14 @@ import Navbar from '@/components/Navbar.vue'
 import Sidebar from '@/components/Sidebar.vue'
 import Logout from '@/components/Logout.vue'
 import apiFetch from '@/services/api.js'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
 
 const route = useRoute()
 const router = useRouter()
 const user = ref(null)
 const showNavbar = ref(false)
-const showLogout = ref(false)
 const isSidebarOpen = ref(false)
 const Logoutvalue = ref(false)
 const LoginBackground = defineAsyncComponent(() => import('@/components/Background.vue'))
@@ -33,13 +35,6 @@ function closeLogout() {
 }
 function toggleLogout() {
   Logoutvalue.value = !Logoutvalue.value
-}
-function tampilkanlogout() {
-  Logoutvalue.value = true
-}
-
-function handleActualLogout() {
-  closeLogout()
 }
 
 watch(
@@ -82,39 +77,19 @@ const logout = async () => {
   }
 }
 
-
-async function fetchUser() {
-  const token = localStorage.getItem('token')
-
-  if (!token) {
-    return
-  }
-
-  try {
-    const data = await apiFetch('/api/user', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json'
-      },
-    })
-
-    user.value = data.data
-    console.log(data.data)
-    // isLoading.value = false
-  } catch (error) {
-    console.error('Gagal mengambil data user:', error)
-  }
-}
-
 onMounted(() => {
-  fetchUser()
+  authStore.fetchUser()
 })
 </script>
 
 <template>
   <div v-if="isSidebarOpen" class="sidebar-overlay" @click="closeSidebar"></div>
-  <Sidebar :dataUser="user || {}" :isOpen="isSidebarOpen" v-if="tampilkanSidebar" @close="closeSidebar" />
+  <Sidebar
+    :dataUser="user || {}"
+    :isOpen="isSidebarOpen"
+    v-if="tampilkanSidebar"
+    @close="closeSidebar"
+  />
   <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="logout" />
 
   <div class="main-container" :class="{ 'content-pushed': isSidebarOpen }">

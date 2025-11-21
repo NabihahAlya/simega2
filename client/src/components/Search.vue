@@ -1,3 +1,18 @@
+<script setup>
+import { ref } from 'vue';
+
+defineProps(['modelValue']);
+defineEmits(['update:modelValue']);
+
+const isFocused = ref(false);
+const searchInputRef = ref(null);
+const blurInput = () => {
+  if (searchInputRef.value) {
+    searchInputRef.value.blur();
+  }
+};
+</script>
+
 <template>
   <div class="search-component-wrapper">
     
@@ -20,6 +35,7 @@
         class="search-input"
         :value="modelValue"
         @input="$emit('update:modelValue', $event.target.value)"
+        @keyup.enter="blurInput" 
         placeholder="Cari Pegawai..."
         @focus="isFocused = true"
         @blur="isFocused = false"
@@ -28,23 +44,6 @@
 
   </div>
 </template>
-
-<script setup>
-import { ref } from 'vue';
-
-defineProps(['modelValue']);
-defineEmits(['update:modelValue']);
-
-const isFocused = ref(false);
-
-const searchInputRef = ref(null);
-
-const blurInput = () => {
-  if (searchInputRef.value) {
-    searchInputRef.value.blur();
-  }
-};
-</script>
 
 <style scoped>
 .search-component-wrapper {
@@ -87,6 +86,7 @@ const blurInput = () => {
   line-height: 1.5;
   padding: 4px 0;
   outline: none;
+  margin-left: 12px; 
 }
 
 .search-input::placeholder {
