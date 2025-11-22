@@ -32,6 +32,7 @@ Route::post('/verify-otp', [VerifyOtpController::class, 'cekOtp']);
 Route::middleware('auth:sanctum')->get('/verify-token', function (Request $request) {
     return response()->json(['message' => 'Token is valid']);
 });
+Route::get('/checkdb', [UserController::class, 'checkDatabaseConnection']);
 ###########
 #  IMAGE  #
 ###########
@@ -57,6 +58,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [UserController::class, 'index']);
     Route::get('/pegawai', [EmployeesController::class, 'index']);
     Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
+    Route::get('/verify-token', function (Request $request) {
+        return response()->json(['message' => 'Token is valid']);
+    });
 
     #########################
     #  Role and Permission  #

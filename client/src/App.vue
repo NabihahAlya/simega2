@@ -6,6 +6,10 @@ import Navbar from '@/components/Navbar.vue'
 import Sidebar from '@/components/Sidebar.vue'
 import Logout from '@/components/Logout.vue'
 import apiFetch from '@/services/api.js'
+import LoadingFullPage from '@/components/LoadingFullPage.vue';
+import { useLoading } from '@/services/useLoading.js';
+
+const loading = useLoading()
 
 const route = useRoute()
 const router = useRouter()
@@ -81,41 +85,16 @@ const logout = async () => {
     Logoutvalue.value = false
   }
 }
-
-
-async function fetchUser() {
-  const token = localStorage.getItem('token')
-
-  if (!token) {
-    return
-  }
-
-  try {
-    const data = await apiFetch('/api/user', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json'
-      },
-    })
-
-    user.value = data.data
-    console.log(data.data)
-    // isLoading.value = false
-  } catch (error) {
-    console.error('Gagal mengambil data user:', error)
-  }
-}
-
-onMounted(() => {
-  fetchUser()
-})
 </script>
 
 <template>
   <div v-if="isSidebarOpen" class="sidebar-overlay" @click="closeSidebar"></div>
   <Sidebar :dataUser="user || {}" :isOpen="isSidebarOpen" v-if="tampilkanSidebar" @close="closeSidebar" />
   <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="logout" />
+  <LoadingFullPage
+        :is-visible="loading.isLoading.value"
+        :message="loading.message.value"
+      />
 
   <div class="main-container" :class="{ 'content-pushed': isSidebarOpen }">
     <Navbar v-if="showNavbar" @toggle-sidebar="toggleSidebar" @toggle-logout="toggleLogout" />

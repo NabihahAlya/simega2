@@ -6,7 +6,10 @@ import List from '@/components/EmployeeList.vue'
 import AddEmployeeForm from '@/components/AddEmployee.vue'
 import apiFetch from '@/services/api.js'
 import { ref, onMounted } from 'vue'
+import { useLoading } from '@/services/useLoading';
 
+const loading = useLoading()
+loading.hide()
 const pegawaiList = ref([])
 const isLoading = ref(true)
 const isModalOpen = ref(false)

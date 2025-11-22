@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { BASE_API_URL } from '@/config.js'
-
+import { useLoading } from '@/services/useLoading'
+const loading = useLoading()
 const router = createRouter({
   history: createWebHistory('/simega/'),
   routes: [
@@ -40,7 +41,6 @@ const router = createRouter({
         showNavbar: false,
       },
     },
-
     {
       path: '/',
       component: { template: '<router-view />' },
@@ -48,8 +48,18 @@ const router = createRouter({
         bodyClass: 'bg-dashboard',
         showNavbar: true,
         requiresAuth: true,
+        requiresError: false
       },
       children: [
+        {
+          path: 'error',
+          name: 'error',
+          component: () => import('../views/ErrorServerView.vue'),
+          meta: {
+            requiresAuth: false,
+            showNavbar: false
+          }
+        },
         {
           path: 'home',
           name: 'home',
@@ -101,34 +111,86 @@ const router = createRouter({
     },
   ],
 })
+
 router.beforeEach(async (to, from, next) => {
+  const app = ['/home', '/kedai', '/pegawai', '/penggajian']
   const token = localStorage.getItem('token')
+  loading.hide()
 
   if (to.meta.requiresAuth && !token) {
     return next({ path: '/' })
-  }else if (to.path === '/' && token) {
-    try {
-      const response = await fetch(BASE_API_URL + '/api/verify-token', {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-      if (response.status == 200) {
-        return next('/home')
-      } else {
-
-        localStorage.removeItem('token')
-        return next('/')
-      }
-    } catch (error) {
-      console.error('Error memverifikasi token:', error)
-      return next('/')
-    }
-
-  } else{
-    next()
   }
+
+  if (from.path === '/'){
+    if(app.includes(to.path)){
+      loading.show()
+    }
+  }
+
+  if (from.path === '/'){
+    if (to.path === '/' && token) {
+      loading.show()
+      console.log('masuk')
+      try {
+        const response = await fetch(BASE_API_URL + '/api/verify-token', {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+        if (response.status == 200) {
+          return next('/home')
+        } else if(response.status == 500) {
+          sessionStorage.setItem('flash_boolean_error', true);
+          return next('/error')
+        }
+        else {
+          localStorage.removeItem('token')
+          return next('/')
+        }
+      } catch (error) {
+        console.error('Error memverifikasi token:', error)
+        sessionStorage.setItem('flash_boolean_error', true);
+        return next('/error')
+      }
+    }
+    if(to.path === '/error'){
+      loading.show()
+      if (sessionStorage.getItem('flash_boolean_error') == "true"){
+        sessionStorage.setItem('flash_boolean_error', "false")
+        return next()
+      } else {
+        return next('/home')
+      }
+    }
+  } else {
+    if(to.meta.requiresAuth && token){
+      try {
+        const response = await fetch(BASE_API_URL + '/api/verify-token', {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+        if (response.status == 200) {
+          return next()
+        } else if(response.status == 500) {
+          sessionStorage.setItem('flash_boolean_error', true);
+          return next('/error')
+        }
+        else {
+          localStorage.removeItem('token')
+          return next('/')
+        }
+      } catch (error) {
+        console.error('Error memverifikasi token:', error)
+        sessionStorage.setItem('flash_boolean_error', true);
+        return next('/error')
+      }
+    }
+  }
+
+  return next()
 })
 
 export default router

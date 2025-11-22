@@ -13,6 +13,10 @@ const props = defineProps({
     type: String,
     default: 'text',
   },
+  required: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 onMounted(() => {
@@ -67,6 +71,7 @@ defineExpose({
       v-model="model"
       ref="inputRef"
       name="label"
+      :required="props.required"
     />
 
     <button v-if="isPasswordType" @click="toggleVisibility" type="button" class="visibility-toggle">

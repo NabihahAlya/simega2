@@ -45,8 +45,8 @@ class AllSeeder extends Seeder
         }
 
         $user = User::create([
-            'name' => 'ggmu',
-            'email' => 'superadmin@galangpramudya0101.com',
+            'name' => 'Nabihah Alya Putriningtiyas',
+            'email' => 'nabihahalya24@gmail.com',
             'password' => bcrypt('admin123')
         ]);
 

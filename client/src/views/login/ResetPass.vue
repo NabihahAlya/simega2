@@ -4,6 +4,7 @@ import { reactive, ref, onMounted } from 'vue'
 import Simega from '@/components/icons/Iconsimega.vue'
 import Input from '@/components/Input.vue'
 import Button from '@/components/Buttonlogin.vue'
+import IconSpinner from '@/components/utilities/IconSpinner.vue'
 import Text from '@/components/Textlogin.vue'
 import Header from '@/components/FormHeader.vue'
 import apiFetch from '@/services/api.js'
@@ -57,8 +58,9 @@ async function handleResetPassword() {
   </header>
   <div class="login-form">
     <Header title="Reset Password">></Header>
-    <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-    <Input v-model="form.password" label="Password" type="password">
+    <p v-show="errorMessage" class="error-message">{{ errorMessage }}</p>
+    <IconSpinner v-show="!errorMessage && isLoading" class="icon-spinner"></IconSpinner>
+    <Input v-model="form.password" label="Password" type="password" :required="true">
       <template #icon>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -74,7 +76,7 @@ async function handleResetPassword() {
         </svg>
       </template>
     </Input>
-    <Input v-model="form.password_confirmation" label="Konfirmasi Password" type="password">
+    <Input v-model="form.password_confirmation" label="Konfirmasi Password" type="password" :required="true">
       <template #icon>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -102,5 +104,12 @@ async function handleResetPassword() {
   gap: 1.5rem;
   align-items: center;
   margin-top: 25vh;
+}
+
+.icon-spinner {
+  width: 40px;
+  margin-top: 0px;
+  margin-bottom: 0px;
+  padding: 0px;
 }
 </style>
