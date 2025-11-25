@@ -3,6 +3,7 @@ import IconClock from './IconClock.vue'
 import IconLocation from './IconLocation.vue'
 import IconPen from './IconPen.vue'
 import { BASE_API_URL } from '@/config.js'
+import { defineProps, defineEmits } from 'vue';
 
 
 defineProps({
@@ -12,6 +13,13 @@ defineProps({
     default: () => {}
   }
 })
+
+const emit = defineEmits(['update:modelValue', 'save', 'reset', 'open']);
+
+const openModalEdit = () => {
+  emit('open');
+};
+
 </script>
 
 <template>
@@ -40,7 +48,7 @@ defineProps({
             <div class="shift-data" v-for="(shift, index) in dataStall.shifts">Shift {{ index+1  }}: {{ shift.start_time.slice(0,5) }} - {{ shift.finish_time.slice(0,5) }}</div>
           </div>
           <div class="edit-icon">
-            <IconPen />
+            <IconPen @click="openModalEdit"  />
           </div>
         </div>
       </div>

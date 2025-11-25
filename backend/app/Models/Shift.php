@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Stall;
 
 class Shift extends Model
 {
@@ -20,7 +21,7 @@ class Shift extends Model
 
     public function stalls()
     {
-        return $this->belongsToMany(Shift::class, 'stall_shift', 'shift_id', 'stall_id',)->withPivot('number_of_workers');
+        return $this->belongsToMany(Stall::class, 'stall_shift', 'shift_id', 'stall_id',)->withPivot('number_of_workers');
     }
 
 }

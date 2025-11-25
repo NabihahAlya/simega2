@@ -8,20 +8,25 @@ import Header from '@/components/FormHeader.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import apiFetch from '@/services/api.js'
+import IconSpinner from '@/components/utilities/IconSpinner.vue'
 const form = reactive({
   email: '',
 })
 const router = useRouter()
 const errorMessage = ref(null)
+const isLoading = ref(null)
 
 async function handleForgotPw() {
   try {
     errorMessage.value = null
+    isLoading.value = true
     const data = await apiFetch('/api/forgot-pw', {
       method: 'POST',
       body: JSON.stringify(form),
     })
     sessionStorage.setItem('email_for_reset', form.email)
+    isLoading.value = null
+    sessionStorage.setItem('from_forgot_password', 'true')
     router.push('/verifikasi')
   } catch (error) {
     errorMessage.value = error.message
@@ -39,11 +44,12 @@ async function handleForgotPw() {
       title="Lupa Password ?"
       subtitle="Tidak perlu khawatir! Masukkan email terdaftar Anda untuk menerima OTP"
     />
-    <p v-if="errorMessage" class="error-message">
+    <p v-show="errorMessage" class="error-message">
       {{ errorMessage }}
     </p>
+    <IconSpinner v-show="!errorMessage && isLoading" class="icon-spinner"></IconSpinner>
 
-    <Input v-model="form.email" label="Email" type="email">
+    <Input v-model="form.email" label="Email" type="email" :required="true">
       <template #icon>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
           <path
@@ -66,5 +72,12 @@ async function handleForgotPw() {
   gap: 1.5rem;
   align-items: center;
   margin-top: 25vh;
+}
+
+.icon-spinner {
+  width: 40px;
+  margin-top: 0px;
+  margin-bottom: 0px;
+  padding: 0px;
 }
 </style>

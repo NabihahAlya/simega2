@@ -12,17 +12,61 @@ use App\Models\Employees;
 
 class EmployeesController extends Controller
 {
-       public function index(){
-        $employees = Employees::with(['user.roles', 'user:id,name'])->get(); 
+    public function index(){
+        $employees = Employees::with('user.roles')->get();
         return response()->json(['data' => $employees]);
     }
 
     public function show($id){
-        $employee = Employees::with(['user.roles', 'user:id,name'])->where('user_id', $id)->firstOrFail();
+        $employee = Employees::with('user.roles')->where('user_id', $id)->firstOrFail();
+
         return response()->json(['data' => $employee]);
     }
-    
-    public function store(Request $request){
+
+    public function store_employee(Request $request){
+        $request->validate([
+            'name'       => 'required',
+            'email'      => 'required|email|unique:users,email',
+            'role'       => 'nullable|string',
+            'birth_date' => 'required|date',
+            'nomor'      => 'required',
+            'status'     => 'required',
+            'photo'      => 'nullable|image|max:1024',
+        ]);
+
+        DB::transaction(function () use ($request) {
+            $roleDipilih = 'employee';
+            $passwordDefault = '12345678';
+
+            $user = User::create([
+                'name'     => $request->name,
+                'email'    => $request->email,
+                'password' => Hash::make($passwordDefault),
+            ]);
+
+            $user->assignRole($roleDipilih);
+
+            $fotoPath = null;
+            if ($request->hasFile('photo')) {
+                $file = $request->file('photo');
+                $extension = $file->getClientOriginalExtension();
+                $fileName = $user->id . '.' . $extension;
+                $fotoPath = $file->storeAs('pegawai', $fileName, 'public');
+            }
+
+            Employees::create([
+                'user_id'       => $user->id,
+                'date_of_birth' => $request->birth_date,
+                'phone_number'  => $request->nomor,
+                'status'        => $request->status,
+                'image'         => $fotoPath,
+            ]);
+        });
+
+        return response()->json(['message' => 'Sukses membuat User & Pegawai'], 201);
+    }
+
+    public function store_user(Request $request){
         $request->validate([
             'name'       => 'required',
             'email'      => 'required|email|unique:users,email',
@@ -42,20 +86,16 @@ class EmployeesController extends Controller
         }
 
         DB::transaction(function () use ($request) {
-            $isAdmin = $request->role === 'admin';
-            $roleDipilih = $isAdmin ? 'admin' : 'employee';
-            $passwordDefault = $isAdmin ? 'admin123' : '12345678';
-    
+            $roleDipilih = $request->role;
+            $passwordDefault = 'admin123';
+
             $user = User::create([
                 'name'     => $request->name,
                 'email'    => $request->email,
-                'password' => Hash::make($passwordDefault), 
+                'password' => Hash::make($passwordDefault),
             ]);
-            
+
             $user->assignRole($roleDipilih);
-            if ($request->has('stalls')) {
-                $user->stalls()->sync($request->stalls);
-            }
 
             $fotoPath = null;
             if ($request->hasFile('photo')) {
@@ -64,11 +104,11 @@ class EmployeesController extends Controller
                 $fileName = $user->id . '.' . $extension;
                 $fotoPath = $file->storeAs('pegawai', $fileName, 'public');
             }
-            
+
             Employees::create([
                 'user_id'       => $user->id,
-                'date_of_birth' => $request->birth_date, 
-                'phone_number'  => $request->nomor, 
+                'date_of_birth' => $request->birth_date,
+                'phone_number'  => $request->nomor,
                 'status'        => $request->status,
                 'image'         => $fotoPath,
             ]);
@@ -76,13 +116,13 @@ class EmployeesController extends Controller
 
         return response()->json(['message' => 'Sukses membuat User, Pegawai & Penempatan Kedai'], 201);
     }
-    
+
     public function update(Request $request, $id) {
         $pegawai = Employees::with('user')->where('user_id', $id)->first();
         if (!$pegawai) {
-            return response()->json(['message' => 'Data pegawai tidak ditemukan'], 404); 
+            return response()->json(['message' => 'Data pegawai tidak ditemukan'], 404);
         }
-        
+
         $user = $pegawai->user;
         if ($user->hasRole('admin')) {
             if (!auth()->user()->can('update-admin')) {
@@ -102,20 +142,20 @@ class EmployeesController extends Controller
                 $user->stalls()->sync($request->stalls);
             }
         }
-        
+
         $pegawai->phone_number = $request->nomor;
         $pegawai->date_of_birth = $request->birth_date;
         $pegawai->status = $request->status;
-        
+
         if ($request->hasFile('photo')) {
             if ($pegawai->image && Storage::disk('public')->exists($pegawai->image)) {
-                Storage::disk('public')->delete($pegawai->image); 
+                Storage::disk('public')->delete($pegawai->image);
             }
             $file = $request->file('photo');
             $extension = $file->getClientOriginalExtension();
             $fileName = $user->id . '.' . $extension;
             $path = $file->storeAs('pegawai', $fileName, 'public');
-            $pegawai->image = $path; 
+            $pegawai->image = $path;
         }
         
        $pegawai->save();
@@ -125,7 +165,7 @@ class EmployeesController extends Controller
             'data' => $pegawai->load(['user.roles', 'user.stalls:id,name']) 
         ], 200);
     }
-    
+
     public function destroy($id){
         $pegawai = Employees::where('user_id', $id)->first();
         if (!$pegawai) {

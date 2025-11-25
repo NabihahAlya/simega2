@@ -2,6 +2,9 @@
 import { BASE_URL } from '@/config'
 import { reactive, ref, watch, computed, onMounted } from 'vue'
 import TitlePage from '@/components/utilities/TitlePage.vue'
+import { useLoading } from '@/services/useLoading';
+const loading = useLoading()
+loading.hide()
 import dayjs from 'dayjs'
 import isoweek from 'dayjs/plugin/isoWeek'
 import Toast from '@/components/utilities/Toast.vue'

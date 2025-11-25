@@ -8,7 +8,9 @@ export default defineConfig({
   plugins: [vue(), vueDevTools()],
   server: {
     // host: '205.211.1.201'
-    host: 'localhost',
+    // host: 'localhost',
+    host: '0.0.0.0',
+    allowedHosts: ['unadaptable-tomas-uncancelable.ngrok-free.dev'],
   },
   resolve: {
     alias: {

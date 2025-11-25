@@ -7,10 +7,14 @@ import AddEmployeeForm from '@/components/AddEmployee.vue'
 import apiFetch from '@/services/api.js'
 import { ref, onMounted, computed } from 'vue'
 import Toast from '@/components/utilities/Toast.vue'
-import { BASE_URL } from '@/config' 
+import { BASE_URL } from '@/config'
+import { useLoading } from '@/services/useLoading';
 
+const loading = useLoading()
+loading.hide()
 const pegawaiList = ref([])
 const isLoading = ref(true)
+const isLoadingAdd = ref(false)
 const isModalOpen = ref(false)
 const keyword = ref('')
 const showToast = ref(false)
@@ -70,26 +74,40 @@ onMounted(() => {
 
 const handleSimpan = async (formData) => {
   const token = localStorage.getItem('token')
+  let response
   try {
-    const response = await fetch(`${BASE_URL}/api/add`, { 
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/json',
-      },
-      body: formData, 
-    })
+    console.log(formData.get('role'))
+    if (formData.get('role') == 'employee'){
+      response = await fetch(`${BASE_URL}/api/add`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+        },
+        body: formData,
+      })
+    } else {
+      response = await fetch(`${BASE_URL}/api/add-user`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+        },
+        body: formData,
+      })
+    }
+
     const result = await response.json()
     if (!response.ok) {
       console.log("Error dari backend:", result)
-      throw result 
+      throw result
     }
     console.log('Sukses Simpan:', result)
     triggerToast('Berhasil menyimpan data pegawai!', 'success')
     isModalOpen.value = false
     if (typeof fetchPegawai === 'function') {
-        fetchPegawai() 
-    } 
+        fetchPegawai()
+    }
   } catch (error) {
     console.error('Gagal Simpan:', error)
     let pesanError = 'Gagal menyimpan data.'
@@ -123,7 +141,7 @@ const handleSimpan = async (formData) => {
         </div>
       </div>
     </div>
-    <AddEmployeeForm v-if="isModalOpen" @close="closeModal" @submit-data="handleSimpan" />
+    <AddEmployeeForm :loading="isLoadingAdd" v-if="isModalOpen" @close="closeModal" @submit-data="handleSimpan" />
   </main>
   <Toast v-if="showToast" :message="toastMessage" :type="toastType" @close="showToast = false" />
 </template>

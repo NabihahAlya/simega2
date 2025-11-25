@@ -2,10 +2,14 @@
 import { reactive, ref } from 'vue'
 import apiFetch from '@/services/api.js'
 import { useRouter } from 'vue-router'
+import IconSpinner from '@/components/utilities/IconSpinner.vue'
+import { useLoading } from '@/services/useLoading'
+const loading = useLoading()
 const router = useRouter()
 const passwordInput = ref(null)
 const loginButton = ref(null)
 const errorMessage = ref(null)
+const isLoading = ref(null)
 const form = reactive({
   email: '',
   password: '',
@@ -14,17 +18,19 @@ const form = reactive({
 async function handleLogin() {
   try {
     errorMessage.value = null
+    isLoading.value = true
     const data = await apiFetch('/api/login', {
       method: 'POST',
       body: JSON.stringify(form),
     })
+    isLoading.value = null
     localStorage.setItem('token', data.token)
-    router.push('/home').then(() => {
-        window.location.reload();
-      });
+    router.push('/home')
   } catch (error) {
+    console.log(error.status)
     console.error('Login gagal:', error.message)
     errorMessage.value = error.message
+    isLoading.value = null
     if (loginButton.value) {
       setTimeout(() => {
         loginButton.value.blur()
@@ -36,6 +42,8 @@ import Simega from '@/components/icons/Iconsimega.vue'
 import Input from '@/components/Input.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
+
+loading.hide()
 </script>
 
 <template>
@@ -44,9 +52,10 @@ import Text from '@/components/Textlogin.vue'
   </header>
 
   <form class="login-form" @submit.prevent="handleLogin">
-    <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-    <Input v-model="form.email" label="Email" @keypress.enter.prevent="passwordInput.focus()" />
-    <Input v-model="form.password" label="Password" type="password" ref="passwordInput">
+    <p v-show="errorMessage" class="error-message">{{ errorMessage }}</p>
+    <IconSpinner v-show="!errorMessage && isLoading"  class="icon-spinner"/>
+    <Input v-model="form.email" label="Email" @keypress.enter.prevent="passwordInput.focus()" :required="true" />
+    <Input v-model="form.password" label="Password" type="password" ref="passwordInput" :required="true">
       <template #icon>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -75,6 +84,13 @@ import Text from '@/components/Textlogin.vue'
   gap: 1.5rem;
   align-items: center;
   margin-top: 25vh;
+}
+
+.icon-spinner {
+  width: 40px;
+  margin-top: 0px;
+  margin-bottom: 0px;
+  padding: 0px;
 }
 </style>
 

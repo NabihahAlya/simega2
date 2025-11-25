@@ -5,6 +5,10 @@ import { BASE_API_URL } from '@/config'
 import AddEmployeeForm from '@/components/AddEmployee.vue'
 import Toast from '@/components/utilities/Toast.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useLoading } from '@/services/useLoading';
+
+const loading = useLoading()
+loading.hide()
 
 const authStore = useAuthStore()
 const route = useRoute()

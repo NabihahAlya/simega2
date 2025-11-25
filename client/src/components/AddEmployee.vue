@@ -3,6 +3,7 @@ import { reactive, ref, watch, computed, onMounted } from 'vue'
 import { BASE_URL } from '@/config'
 import { useAuthStore } from '@/stores/auth'
 import Multiselect from 'vue-multiselect'
+import IconSpinner from '@/components/utilities/IconSpinner.vue'
 
 const maxwidth = '600px'
 const props = defineProps({
@@ -10,6 +11,7 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  loading: { type: Boolean, default: false }
 })
 
 const previewFotoUrl = ref('')
@@ -161,7 +163,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="modal-overlay" @click.self="$emit('close')">
+  <div v-if="props.loading == false" class="modal-overlay" @click.self="$emit('close')">
     <div class="add-data-card" :style="{ '--maxwidth': maxwidth }">
       <div class="header">
         <span class="title">{{ modalTitle }}</span>
@@ -379,6 +381,9 @@ onMounted(() => {
         </div>
       </form>
     </div>
+  </div>
+  <div v-if="props.loading == true" @click.self="close" class="loading-add">
+      <IconSpinner :color="'#ebe0ff'" />
   </div>
 </template>
 
@@ -669,5 +674,19 @@ onMounted(() => {
 .reset-btn:hover,
 .save-btn:hover {
   background-color: #393266;
+}
+
+.loading-add {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: scaleUp 0.2s ease-out;
+  width: 90%;
+  max-width: var(--maxwidth, 305px);
+  height: auto;
+  max-height: 90vh;
+  padding: 20px;
+  font-family: 'Poppins', sans-serif;
+  flex-direction: column;
 }
 </style>

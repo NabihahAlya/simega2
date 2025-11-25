@@ -32,6 +32,7 @@ Route::post('/verify-otp', [VerifyOtpController::class, 'cekOtp']);
 Route::middleware('auth:sanctum')->get('/verify-token', function (Request $request) {
     return response()->json(['message' => 'Token is valid']);
 });
+Route::get('/checkdb', [UserController::class, 'checkDatabaseConnection']);
 ###########
 #  IMAGE  #
 ###########
@@ -54,13 +55,12 @@ Route::middleware('auth:sanctum')->group(function () {
     ##########
     #  User  #
     ##########
-    Route::get('/pegawai', [EmployeesController::class, 'index']);
-  
     Route::get('/user', [UserController::class, 'index']);
-    Route::post('/add', [EmployeesController::class, 'store']);
-    Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
-    Route::put('/pegawai/{id}', [EmployeesController::class, 'update']);
-    Route::delete('/pegawai/{id}', [EmployeesController::class, 'destroy']);
+
+    Route::get('/verify-token', function () {
+        return response()->json(['message' => 'Token is valid']);
+    });
+
     #########################
     #  Role and Permission  #
     #########################
@@ -105,6 +105,16 @@ Route::middleware('auth:sanctum')->group(function () {
             ->whereNumber('year')
             ->whereNumber('month');
     });
+
+    #############
+    # Employee  #
+    #############
+    Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
+    Route::put('/pegawai/{id}', [EmployeesController::class, 'update'])->middleware('can:update-employee');
+    Route::delete('/pegawai/{id}', [EmployeesController::class, 'destroy'])->middleware('can:remove-employee');
+    Route::get('/pegawai', [EmployeesController::class, 'index']);
+    Route::post('/add', [EmployeesController::class, 'store_employee'])->middleware('can:add-employee');
+    Route::post('/add-user', [EmployeesController::class, 'store_user']);
 
     Route::post('/logout', [LogoutController::class, 'logout']);
 

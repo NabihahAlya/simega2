@@ -1,16 +1,14 @@
 <script setup>
 import { RouterLink } from 'vue-router'
+import { ref } from 'vue'
 
 defineProps({
   pegawaiList: {
     type: Array,
     required: true,
   },
-  isLoading: {
-    type: Boolean,
-    required: true,
-  },
 })
+const isLoading = ref(false)
 </script>
 
 <template>

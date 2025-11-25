@@ -3,6 +3,7 @@ import Simega from '@/components/icons/Iconsimega.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
 import Header from '@/components/FormHeader.vue'
+import IconSpinner from '@/components/utilities/IconSpinner.vue'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import apiFetch from '@/services/api.js'
@@ -16,6 +17,9 @@ const inputRefs = ref([])
 const countdown = ref(60)
 const timerActive = ref(true)
 let timerInterval = null
+const isLoadingRequest = ref(null)
+let fromForgotPassword = sessionStorage.getItem('from_forgot_password')
+let timer = sessionStorage.getItem('timer')
 
 const handleInput = (event, index) => {
   const value = event.target.value
@@ -69,29 +73,57 @@ const startTimer = () => {
   if (timerInterval) {
     clearInterval(timerInterval)
   }
-  timerActive.value = true
-  countdown.value = 60
-  timerInterval = setInterval(() => {
-    if (countdown.value > 0) {
-      countdown.value--
-    } else {
-      timerActive.value = false
-      clearInterval(timerInterval)
-      timerInterval = null
-    }
-  }, 1000)
+  if (fromForgotPassword != 'null'){
+    timerActive.value = true
+    countdown.value = 60
+    fromForgotPassword = null
+    sessionStorage.setItem('from_forgot_password', null)
+    timerInterval = setInterval(() => {
+      if (countdown.value > 0) {
+        sessionStorage.setItem('timer', countdown.value--)
+      } else {
+        timerActive.value = false
+        clearInterval(timerInterval)
+        timerInterval = null
+        sessionStorage.setItem('timer', null)
+      }
+    }, 1000)
+  } else if(timer != 'null'){
+    countdown.value = sessionStorage.getItem('timer') - 2
+    timerInterval = setInterval(() => {
+      if (countdown.value > 0) {
+        sessionStorage.setItem('timer', countdown.value--)
+      } else {
+        timerActive.value = false
+        clearInterval(timerInterval)
+        timerInterval = null
+        sessionStorage.setItem('timer', null)
+      }
+    }, 1000)
+  }
+   else{
+    timerActive.value = false
+    clearInterval(timerInterval)
+    timerInterval = null
+    sessionStorage.setItem('timer', null)
+  }
+
 }
 
 async function resendOTP() {
+  sessionStorage.setItem('from_forgot_password', true)
+  fromForgotPassword = sessionStorage.getItem('from_forgot_password', true)
   if (timerActive.value || isResending.value) return
   isResending.value = true
   errorMessage.value = null
   try {
     const email = sessionStorage.getItem('email_for_reset')
+    isLoadingRequest.value = true
     await apiFetch('/api/forgot-pw', {
       method: 'POST',
       body: JSON.stringify({ email: email }),
     })
+    isLoadingRequest.value = null
     startTimer()
   } catch (error) {
     errorMessage.value = 'Gagal mengirim ulang OTP. Coba periksa koneksi atau email.'
@@ -122,6 +154,7 @@ async function verifyCode() {
       router.push('/login')
       return
     }
+    isLoadingRequest.value = true
 
     await apiFetch('/api/verify-otp', {
       method: 'POST',
@@ -130,6 +163,7 @@ async function verifyCode() {
         otp: kodeOTP.value,
       }),
     })
+    isLoadingRequest.value = null
 
     sessionStorage.setItem('verified_otp', kodeOTP.value)
     router.push('/pass')
@@ -150,7 +184,8 @@ async function verifyCode() {
       title="Verifikasi Kode OTP"
       subtitle="Masukkan kode yang kamu terima melalui email"
     ></Header>
-    <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+    <p v-show="errorMessage" class="error-message">{{ errorMessage }}</p>
+    <IconSpinner v-show="!errorMessage && isLoadingRequest" class="icon-spinner"></IconSpinner>
 
     <div class="otp-container">
       <input
@@ -259,6 +294,13 @@ async function verifyCode() {
 
 .form-header {
   max-width: 220px;
+}
+
+.icon-spinner {
+  width: 40px;
+  margin-top: 0px;
+  margin-bottom: 0px;
+  padding: 0px;
 }
 
 @media (min-width: 768px) {

@@ -1,15 +1,17 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch, shallowRef, defineAsyncComponent, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { watch, shallowRef, defineAsyncComponent, ref } from 'vue'
 import Navbar from '@/components/Navbar.vue'
 import Sidebar from '@/components/Sidebar.vue'
 import Logout from '@/components/Logout.vue'
-import apiFetch from '@/services/api.js'
 import { useAuthStore } from '@/stores/auth'
+import LoadingFullPage from '@/components/LoadingFullPage.vue';
+import apiFetch from '@/services/api.js'
+import { useLoading } from './services/useLoading'
 
 const authStore = useAuthStore()
-
+const loading = useLoading()
+loading.show()
 const route = useRoute()
 const router = useRouter()
 const user = ref(null)
@@ -61,6 +63,7 @@ watch(
 
 const logout = async () => {
   const token = localStorage.getItem('token')
+  loading.show()
   try {
     await apiFetch('/api/logout', {
       method: 'POST',
@@ -77,9 +80,37 @@ const logout = async () => {
   }
 }
 
-onMounted(() => {
-  authStore.fetchUser()
-})
+// onMounted(() => {
+//   authStore.fetchUser()
+// })
+
+// async function fetchUser() {
+//   const token = localStorage.getItem('token')
+
+//   if (!token) {
+//     return
+//   }
+
+//   try {
+//     const data = await apiFetch('/api/user', {
+//       method: 'GET',
+//       headers: {
+//         Authorization: `Bearer ${token}`,
+//         Accept: 'application/json'
+//       },
+//     })
+
+//     user.value = data.data
+//     console.log(data.data)
+//     // isLoading.value = false
+//   } catch (error) {
+//     console.error('Gagal mengambil data user:', error)
+//   }
+// }
+
+// onMounted(() => {
+//   fetchUser()
+// })
 </script>
 
 <template>
@@ -91,6 +122,10 @@ onMounted(() => {
     @close="closeSidebar"
   />
   <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="logout" />
+  <LoadingFullPage
+        :is-visible="loading.isLoading.value"
+        :message="loading.message.value"
+      />
 
   <div class="main-container" :class="{ 'content-pushed': isSidebarOpen }">
     <Navbar v-if="showNavbar" @toggle-sidebar="toggleSidebar" @toggle-logout="toggleLogout" />
