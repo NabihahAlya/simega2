@@ -50,7 +50,6 @@ Route::get('/image/{encryptedPath}', function($encryptedPath) {
     abort(404, 'File not found.');
 });
 
-
 Route::middleware('auth:sanctum')->group(function () {
     ##########
     #  User  #
@@ -68,6 +67,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('/roles', RoleController::class);
     Route::post('/assignroleuser', [RoleController::class, 'assignRoleToUser']);
     Route::get('/permissions', [PermissionController::class, 'index']);
+
+    ###########
+    #  jadwall  #
+    ###########
+    Route::post('/schedule/check', [\App\Http\Controllers\ScheduleGeneratorController::class, 'check']);
+    Route::post('/schedule/generate', [\App\Http\Controllers\ScheduleGeneratorController::class, 'generate']);
+    Route::get('/schedule/show', [\App\Http\Controllers\ScheduleGeneratorController::class, 'show']);
 
     ######################
     #  STALL and SHIFT  #

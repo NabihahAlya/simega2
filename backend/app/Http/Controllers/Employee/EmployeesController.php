@@ -12,18 +12,15 @@ use App\Models\Employees;
 
 class EmployeesController extends Controller
 {
-    public function index(){
-        $employees = Employees::with('user.roles')->get(); 
+       public function index(){
+        $employees = Employees::with(['user.roles', 'user:id,name'])->get(); 
         return response()->json(['data' => $employees]);
     }
 
-public function show($id){
-    // TAMBAHKAN '.roles' DI SINI
-    // Supaya data jabatan (roles) ikut terkirim ke Vue
-    $employee = Employees::with('user.roles')->where('user_id', $id)->firstOrFail();
-    
-    return response()->json(['data' => $employee]);
-}
+    public function show($id){
+        $employee = Employees::with(['user.roles', 'user:id,name'])->where('user_id', $id)->firstOrFail();
+        return response()->json(['data' => $employee]);
+    }
     
     public function store(Request $request){
         $request->validate([
@@ -34,17 +31,21 @@ public function show($id){
             'nomor'      => 'required',
             'status'     => 'required',
             'photo'      => 'nullable|image|max:1024',
+            'stalls'     => 'nullable|array',
+            'stalls.*'   => 'exists:stalls,id',
         ]);
+
         if ($request->role === 'admin') {
             if (!auth()->user()->hasRole('superadmin')) {
                 return response()->json(['message' => 'Anda tidak memiliki akses membuat akun Admin!'], 403);
             }
         }
+
         DB::transaction(function () use ($request) {
             $isAdmin = $request->role === 'admin';
             $roleDipilih = $isAdmin ? 'admin' : 'employee';
             $passwordDefault = $isAdmin ? 'admin123' : '12345678';
-            
+    
             $user = User::create([
                 'name'     => $request->name,
                 'email'    => $request->email,
@@ -52,7 +53,10 @@ public function show($id){
             ]);
             
             $user->assignRole($roleDipilih);
-            
+            if ($request->has('stalls')) {
+                $user->stalls()->sync($request->stalls);
+            }
+
             $fotoPath = null;
             if ($request->hasFile('photo')) {
                 $file = $request->file('photo');
@@ -70,7 +74,7 @@ public function show($id){
             ]);
         });
 
-        return response()->json(['message' => 'Sukses membuat User & Pegawai'], 201);
+        return response()->json(['message' => 'Sukses membuat User, Pegawai & Penempatan Kedai'], 201);
     }
     
     public function update(Request $request, $id) {
@@ -80,14 +84,13 @@ public function show($id){
         }
         
         $user = $pegawai->user;
-
         if ($user->hasRole('admin')) {
             if (!auth()->user()->can('update-admin')) {
-                return response()->json(['message' => 'Akses Ditolak! Anda tidak boleh mengedit sesama Admin.'], 403);
+                return response()->json(['message' => 'Akses Ditolak!'], 403);
             }
         } else {
             if (!auth()->user()->can('update-employee')) {
-                return response()->json(['message' => 'Akses Ditolak! Anda tidak punya izin edit pegawai.'], 403);
+                return response()->json(['message' => 'Akses Ditolak!'], 403);
             }
         }
 
@@ -95,6 +98,9 @@ public function show($id){
             $user->name = $request->name;
             $user->email = $request->email;
             $user->save();
+            if ($request->has('stalls')) {
+                $user->stalls()->sync($request->stalls);
+            }
         }
         
         $pegawai->phone_number = $request->nomor;
@@ -112,11 +118,11 @@ public function show($id){
             $pegawai->image = $path; 
         }
         
-        $pegawai->save();
+       $pegawai->save();
         
         return response()->json([
             'message' => 'Data berhasil diperbarui',
-            'data' => $pegawai->load('user')
+            'data' => $pegawai->load(['user.roles', 'user.stalls:id,name']) 
         ], 200);
     }
     
@@ -129,11 +135,11 @@ public function show($id){
         $user = $pegawai->user;
         if ($user->hasRole('admin')) {
             if (!auth()->user()->can('delete-admin')) {
-                return response()->json(['message' => 'Akses Ditolak! Anda tidak boleh menghapus sesama Admin.'], 403);
+                return response()->json(['message' => 'Akses Ditolak!'], 403);
             }
         } else {
             if (!auth()->user()->can('delete-employee')) {
-                return response()->json(['message' => 'Akses Ditolak! Anda tidak punya izin hapus pegawai.'], 403);
+                return response()->json(['message' => 'Akses Ditolak!'], 403);
             }
         }
 
@@ -144,12 +150,15 @@ public function show($id){
                 }
                 $pegawai->delete();
                 if ($user) {
+                    $user->stalls()->detach(); 
                     $user->delete();
                 }
             });
+            
             return response()->json([
                 'message' => 'Data pegawai dan akun user berhasil dihapus'
             ], 200);
+
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Gagal menghapus data',

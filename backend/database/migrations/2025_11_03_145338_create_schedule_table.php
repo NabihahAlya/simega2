@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('stall_id')->constrained('stalls', 'id');
             $table->foreignId('shift_id')->constrained('shifts', 'id');
             $table->date('date');
+            $table->boolean('is_published')->default(false);
             $table->timestamps();
         });
 

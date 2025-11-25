@@ -2,6 +2,7 @@
 import { reactive, ref, watch, computed, onMounted } from 'vue'
 import { BASE_URL } from '@/config'
 import { useAuthStore } from '@/stores/auth'
+import Multiselect from 'vue-multiselect'
 
 const maxwidth = '600px'
 const props = defineProps({
@@ -10,10 +11,13 @@ const props = defineProps({
     default: null,
   },
 })
+
 const previewFotoUrl = ref('')
 const fileName = ref('')
 const emit = defineEmits(['close', 'submit-data'])
 const authStore = useAuthStore()
+const stallOptions = ref([])
+const selectedStalls = ref([])
 
 const isSuperAdmin = computed(() => {
   const user = authStore.user
@@ -35,6 +39,25 @@ const form = reactive({
   status: '',
   photo: null,
 })
+
+const fetchStalls = async () => {
+  try {
+    const response = await fetch(`${BASE_URL}/api/stalls`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+    })
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`)
+    }
+    const result = await response.json()
+    stallOptions.value = result.data || result 
+  } catch (error) {
+  }
+}
 
 const resetForm = () => {
   form.name = ''
@@ -67,6 +90,14 @@ watch(
 
       form.photo = null
       fileName.value = ''
+
+      if (newData.stalls && Array.isArray(newData.stalls)) {
+        selectedStalls.value = newData.stalls
+      } else if (newData.user && newData.user.stalls) {
+        selectedStalls.value = newData.user.stalls
+      } else {
+        selectedStalls.value = []
+      }
 
       if (newData.image_url) {
         previewFotoUrl.value = newData.image_url
@@ -105,10 +136,13 @@ const handleSubmit = () => {
   formData.append('nomor', form.nomor)
   formData.append('status', form.status)
   if (isSuperAdmin.value) {
-      formData.append('role', form.role || 'employee') 
+    formData.append('role', form.role || 'employee')
   } else {
-      formData.append('role', 'employee')
+    formData.append('role', 'employee')
   }
+  selectedStalls.value.forEach((stall, index) => {
+    formData.append(`stalls[${index}]`, stall.id)
+  })
   if (form.photo) {
     formData.append('photo', form.photo)
   }
@@ -122,8 +156,8 @@ onMounted(() => {
   if (!authStore.user) {
     authStore.fetchUser()
   }
+  fetchStalls()
 })
-
 </script>
 
 <template>
@@ -131,7 +165,7 @@ onMounted(() => {
     <div class="add-data-card" :style="{ '--maxwidth': maxwidth }">
       <div class="header">
         <span class="title">{{ modalTitle }}</span>
-        <button class="close-btn" @click="$emit('close')">
+        <button class="close-btn" @click="$emit('close')" aria-label="Close modal">
           <svg
             width="22"
             height="20"
@@ -157,9 +191,14 @@ onMounted(() => {
 
       <form class="form-content" @submit.prevent="handleSubmit">
         <div class="form-group" v-if="isSuperAdmin">
-          <label>Tipe Akun</label>
+          <label for="tipe">Tipe Akun</label>
           <div class="select-wrapper">
-            <select v-model="form.role" class="text-input select-input">
+            <select
+              v-model="form.role"
+              class="text-input select-input"
+              id="tipe"
+              name="role"
+            >
               <option value="employee">Pegawai</option>
               <option value="admin">Admin</option>
             </select>
@@ -185,51 +224,70 @@ onMounted(() => {
             *Admin memiliki akses manajemen data pegawai.
           </small>
         </div>
+
         <div class="form-group">
-          <label>Nama</label>
+          <label for="nama">Nama</label>
           <input
             v-model="form.name"
             type="text"
             placeholder="Nama Pegawai"
             class="text-input"
             required
+            id="nama"
+            name="name"
+            autocomplete="name"
           />
         </div>
 
         <div class="form-group">
-          <label>Tanggal Lahir</label>
-          <input v-model="form.birthdate" type="date" class="text-input" required />
+          <label for="ttl">Tanggal Lahir</label>
+          <input
+            v-model="form.birthdate"
+            type="date"
+            class="text-input"
+            required
+            id="ttl"
+            name="birthdate"
+            autocomplete="bday"
+          />
         </div>
 
         <div class="form-group">
-          <label>Email</label>
+          <label for="email">Email</label>
           <input
             v-model="form.email"
             type="email"
             placeholder="username@gmail.com"
             class="text-input"
+            id="email"
             required
+            name="email"
+            autocomplete="email"
           />
         </div>
 
         <div class="form-group">
-          <label>Nomor</label>
+          <label for="no">Nomor</label>
           <input
             v-model="form.nomor"
             type="tel"
             placeholder="0810000000"
             class="text-input"
+            id="no"
             required
+            name="phone"
+            autocomplete="tel"
           />
         </div>
 
         <div class="form-group">
-          <label>Status</label>
+          <span class="label-text">Status</span>
           <div class="status-options">
             <div
               class="status-box"
               :class="{ 'bg-green': form.status === 'Aktif' }"
               @click="form.status = 'Aktif'"
+              role="button"
             >
               Aktif
             </div>
@@ -237,6 +295,7 @@ onMounted(() => {
               class="status-box"
               :class="{ 'bg-red': form.status === 'Resign' }"
               @click="form.status = 'Resign'"
+              role="button"
             >
               Resign
             </div>
@@ -244,20 +303,58 @@ onMounted(() => {
               class="status-box"
               :class="{ 'bg-yellow': form.status === 'Cuti' }"
               @click="form.status = 'Cuti'"
+              role="button"
             >
               Cuti
             </div>
           </div>
         </div>
 
+        <div class="form-group">
+          <label for="tempat">Penempatan Kedai</label>
+          <multiselect
+            v-model="selectedStalls"
+            :options="stallOptions"
+            :multiple="true"
+            :open-direction="'bottom'"
+            :close-on-select="false"
+            :clear-on-select="false"
+            :preserve-search="true"
+            placeholder="Pilih kedai..."
+            label="name"
+            track-by="id"
+            class="custom-multiselect"
+            id="tempat"
+            name="stalls"
+          >
+            <template #selection="{ values, isOpen }">
+              <span class="multiselect__single" v-if="values.length && !isOpen">
+                {{ values.length }} Kedai dipilih
+              </span>
+            </template>
+             <template #noResult>
+              <span style="font-size: 12px; color: #888;">Oops, kedai tidak ditemukan.</span>
+            </template>
+            <template #noOptions>
+              <span style="font-size: 12px; color: #888;">Data kedai kosong.</span>
+            </template>
+          </multiselect>
+        </div>
+
         <div class="form-group file-upload-group">
-          <label>Foto Pegawai</label>
+          <label for="employee-photo">Foto Pegawai</label>
           <div class="upload-wrapper">
-            <img v-if="previewFotoUrl" :src="previewFotoUrl" class="preview-avatar" alt="Preview" />
+            <img
+              v-if="previewFotoUrl"
+              :src="previewFotoUrl"
+              class="preview-avatar"
+              alt="Preview"
+            />
             <div class="file-input-area">
               <input
                 type="file"
                 id="employee-photo"
+                name="photo"
                 style="display: none"
                 accept="image/*"
                 @change="handleFileUpload"
@@ -285,7 +382,51 @@ onMounted(() => {
   </div>
 </template>
 
+<style src="vue-multiselect/dist/vue-multiselect.css"></style>
+
 <style scoped>
+:deep(.multiselect__tags) {
+  min-height: 38px !important;
+  padding: 8px 40px 0 12px !important;
+  border: none !important;
+  border-radius: 5px !important;
+  background-color: #fff;
+}
+
+:deep(.multiselect__option) {
+  font-size: 12px !important;
+  padding: 8px 10px !important;
+  min-height: 30px !important;
+  line-height: 1.2 !important;
+  color: rgba(0, 0, 0, 0.6) !important;
+}
+
+:deep(.multiselect__placeholder) {
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  color: rgba(0, 0, 0, 0.5);
+  line-height: 20px;
+}
+
+:deep(.multiselect__tag) {
+  margin-top: -2px !important;
+  margin-bottom: 0 !important;
+  background-color: #b39bdf;
+}
+
+:deep(.multiselect__select) {
+  height: 38px !important;
+  top: 0;
+  right: 0;
+}
+
+:deep(.multiselect__input) {
+  padding: 0 !important;
+  min-height: 20px !important;
+  font-size: 14px !important;
+  margin-bottom: 0 !important;
+}
+
 .select-wrapper {
   position: relative;
   display: flex;
@@ -398,7 +539,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 15px;
-  overflow-y: auto; 
+  overflow-y: auto;
   padding-right: 5px;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -408,14 +549,9 @@ onMounted(() => {
   display: none;
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 100%;
-}
 
-.form-group label {
+.form-group label,
+.form-group .label-text {  
   font-size: 14px;
   font-weight: 400;
   color: #000;
@@ -455,10 +591,6 @@ onMounted(() => {
   min-width: 60px;
   color: rgba(0, 0, 0, 0.5);
   box-sizing: border-box;
-}
-
-.file-upload-group {
-  margin-top: 5px;
 }
 
 .upload-wrapper {
@@ -539,4 +671,3 @@ onMounted(() => {
   background-color: #393266;
 }
 </style>
-

@@ -5,10 +5,12 @@ use App\Models\User;
 use Illuminate\Support\Facades\Storage; 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Stall;
 
 class Employees extends Model 
 {
     use HasFactory;
+    protected $table = 'employees';
     protected $fillable = [
         'user_id',
         'date_of_birth',
@@ -30,4 +32,32 @@ class Employees extends Model
     public function user(){
         return $this->belongsTo(User::class, 'user_id'); 
     }
+
+    
+
+    // public function stalls()
+    // {
+        
+    //     return $this->belongsToMany(
+    //         Stall::class, 
+    //         'employee_stall', // Asumsi nama tabel pivot kamu untuk Employees - Stall
+    //         'employee_id',    // Kunci di pivot merujuk ke Model Employees
+    //         'stall_id'        // Kunci di pivot merujuk ke Model Stall
+    //     );
+    // }
+
+    public function stalls()
+    {
+        return $this->belongsToMany(Stall::class, 'employee_stall', 'employee_id', 'stall_id');
+    }
+
+    public function schedules()
+{
+    return $this->belongsToMany(
+        Schedule::class, 
+        'employee_schedule', 
+        'employee_id', 
+        'schedule_id' 
+    );
+}
 }
