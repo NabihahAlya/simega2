@@ -1,14 +1,16 @@
 import { BASE_API_URL } from '@/config.js'
 import { useLoading } from '@/services/useLoading.js'
+import { useRouter } from 'vue-router'
 
 const loading = useLoading()
 
 async function apiFetch(endpoint, options = {}) {
+  const router = useRouter()
   const url = `${BASE_API_URL}${endpoint}`
 
   const defaultHeaders = {
-    'Content-Type': 'application/json',
     Accept: 'application/json',
+    'Content-Type': 'application/json',
   }
 
   const token = localStorage.getItem('token')
@@ -33,7 +35,7 @@ async function apiFetch(endpoint, options = {}) {
       if (response.status === 500) {
         sessionStorage.setItem('flash_boolean_error', "true")
         console.error('Server error, redirecting to error page...')
-        window.location.href = '/error'
+        router.push('/error')
         return
       } else{
         throw {
@@ -50,6 +52,7 @@ async function apiFetch(endpoint, options = {}) {
       console.error('Network error or server is down:', error.message)
       sessionStorage.setItem('flash_boolean_error', "true")
       window.location.href = '/error'
+      router.push('/error')
       return
     }
 

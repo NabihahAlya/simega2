@@ -51,14 +51,14 @@ Route::get('/image/{encryptedPath}', function($encryptedPath) {
     abort(404, 'File not found.');
 });
 
+
 Route::middleware('auth:sanctum')->group(function () {
     ##########
     #  User  #
     ##########
     Route::get('/user', [UserController::class, 'index']);
-    Route::get('/pegawai', [EmployeesController::class, 'index']);
-    Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
-    Route::get('/verify-token', function (Request $request) {
+
+    Route::get('/verify-token', function () {
         return response()->json(['message' => 'Token is valid']);
     });
 
@@ -100,7 +100,18 @@ Route::middleware('auth:sanctum')->group(function () {
             ->whereNumber('month');
     });
 
+    #############
+    # Employee  #
+    #############
+    Route::get('/pegawai/{id}', [EmployeesController::class, 'show']);
+    Route::put('/pegawai/{id}', [EmployeesController::class, 'update'])->middleware('can:update-employee');
+    Route::delete('/pegawai/{id}', [EmployeesController::class, 'destroy'])->middleware('can:remove-employee');
+    Route::get('/pegawai', [EmployeesController::class, 'index']);
+    Route::post('/add', [EmployeesController::class, 'store_employee'])->middleware('can:add-employee');
+    Route::post('/add-user', [EmployeesController::class, 'store_user']);
+
     Route::post('/logout', [LogoutController::class, 'logout']);
+
 
     ##################
     #  Belom Dipake  #

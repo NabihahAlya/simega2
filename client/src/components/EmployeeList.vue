@@ -6,10 +6,6 @@ defineProps({
     type: Array,
     required: true,
   },
-  isLoading: {
-    type: Boolean,
-    required: true,
-  },
 })
 </script>
 

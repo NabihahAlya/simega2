@@ -1,21 +1,21 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch, shallowRef, defineAsyncComponent, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { watch, shallowRef, defineAsyncComponent, ref } from 'vue'
 import Navbar from '@/components/Navbar.vue'
 import Sidebar from '@/components/Sidebar.vue'
 import Logout from '@/components/Logout.vue'
-import apiFetch from '@/services/api.js'
+import { useAuthStore } from '@/stores/auth'
 import LoadingFullPage from '@/components/LoadingFullPage.vue';
-import { useLoading } from '@/services/useLoading.js';
+import apiFetch from '@/services/api.js'
+import { useLoading } from './services/useLoading'
 
+const authStore = useAuthStore()
 const loading = useLoading()
-
+loading.show()
 const route = useRoute()
 const router = useRouter()
 const user = ref(null)
 const showNavbar = ref(false)
-const showLogout = ref(false)
 const isSidebarOpen = ref(false)
 const Logoutvalue = ref(false)
 const LoginBackground = defineAsyncComponent(() => import('@/components/Background.vue'))
@@ -37,13 +37,6 @@ function closeLogout() {
 }
 function toggleLogout() {
   Logoutvalue.value = !Logoutvalue.value
-}
-function tampilkanlogout() {
-  Logoutvalue.value = true
-}
-
-function handleActualLogout() {
-  closeLogout()
 }
 
 watch(
@@ -70,6 +63,7 @@ watch(
 
 const logout = async () => {
   const token = localStorage.getItem('token')
+  loading.show()
   try {
     await apiFetch('/api/logout', {
       method: 'POST',
@@ -85,11 +79,48 @@ const logout = async () => {
     Logoutvalue.value = false
   }
 }
+
+// onMounted(() => {
+//   authStore.fetchUser()
+// })
+
+// async function fetchUser() {
+//   const token = localStorage.getItem('token')
+
+//   if (!token) {
+//     return
+//   }
+
+//   try {
+//     const data = await apiFetch('/api/user', {
+//       method: 'GET',
+//       headers: {
+//         Authorization: `Bearer ${token}`,
+//         Accept: 'application/json'
+//       },
+//     })
+
+//     user.value = data.data
+//     console.log(data.data)
+//     // isLoading.value = false
+//   } catch (error) {
+//     console.error('Gagal mengambil data user:', error)
+//   }
+// }
+
+// onMounted(() => {
+//   fetchUser()
+// })
 </script>
 
 <template>
   <div v-if="isSidebarOpen" class="sidebar-overlay" @click="closeSidebar"></div>
-  <Sidebar :dataUser="user || {}" :isOpen="isSidebarOpen" v-if="tampilkanSidebar" @close="closeSidebar" />
+  <Sidebar
+    :dataUser="user || {}"
+    :isOpen="isSidebarOpen"
+    v-if="tampilkanSidebar"
+    @close="closeSidebar"
+  />
   <Logout :show="Logoutvalue" @close="closeLogout" @confirm-logout="logout" />
   <LoadingFullPage
         :is-visible="loading.isLoading.value"

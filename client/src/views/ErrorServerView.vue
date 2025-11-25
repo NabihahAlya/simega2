@@ -57,7 +57,6 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useLoading } from '@/services/useLoading';
 
 const loading = useLoading()
-loading.hide()
 const errorContainer = ref(null);
 
 const setViewportHeight = () => {

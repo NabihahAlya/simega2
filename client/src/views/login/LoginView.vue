@@ -25,10 +25,7 @@ async function handleLogin() {
     })
     isLoading.value = null
     localStorage.setItem('token', data.token)
-    router.push('/home').then(() => {
-        window.location.reload();
-        loading.show()
-      });
+    router.push('/home')
   } catch (error) {
     console.log(error.status)
     console.error('Login gagal:', error.message)
@@ -45,6 +42,8 @@ import Simega from '@/components/icons/Iconsimega.vue'
 import Input from '@/components/Input.vue'
 import Button from '@/components/Buttonlogin.vue'
 import Text from '@/components/Textlogin.vue'
+
+loading.hide()
 </script>
 
 <template>

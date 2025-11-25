@@ -34,12 +34,18 @@ class RolePermissionSeeder extends Seeder
         Permission::create(['name' => 'update-employee', 'guard_name' => 'sanctum']);
         Permission::create(['name' => 'remove-employee', 'guard_name' => 'sanctum']);
 
-        $role = Role::create(['name' => 'admin','guard_name' => 'sanctum']);
-        $permissions = ['view-stall', 'add-stall', 'update-stall', 'remove-stall'];
-
-        foreach($permissions as $p){
-            $role->givePermissionTo($p);
-        }
-
+        $superAdmin = Role::create(['name' => 'superadmin', 'guard_name' => 'sanctum']);
+        $admin      = Role::create(['name' => 'admin', 'guard_name' => 'sanctum']);
+        $employee   = Role::create(['name' => 'employee', 'guard_name' => 'sanctum']);
+        
+        $superAdmin->givePermissionTo(Permission::all());
+        $admin->givePermissionTo([
+            'view-stall', 'add-stall', 'update-stall', 'remove-stall',
+            'view-employee', 'add-employee', 'update-employee', 'remove-employee','view-admin', 
+        ]);
+        $employee->givePermissionTo([
+            'view-stall',
+            'view-schedule',
+        ]);
     }
 }

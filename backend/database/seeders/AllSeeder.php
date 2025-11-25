@@ -37,20 +37,49 @@ class AllSeeder extends Seeder
         Permission::create(['name' => 'update-employee', 'guard_name' => 'sanctum']);
         Permission::create(['name' => 'remove-employee', 'guard_name' => 'sanctum']);
 
-        $role = Role::create(['name' => 'admin','guard_name' => 'sanctum']);
-        $permissions = ['view-stall', 'add-stall', 'update-stall', 'remove-stall'];
+        $superAdmin = Role::create(['name' => 'superadmin', 'guard_name' => 'sanctum']);
+        $admin      = Role::create(['name' => 'admin', 'guard_name' => 'sanctum']);
+        $employee   = Role::create(['name' => 'employee', 'guard_name' => 'sanctum']);
+        $permissions_admin = ['view-stall', 'add-stall', 'update-stall', 'remove-stall', 'view-employee', 'add-employee', 'edit-employee', 'remove-employee'];
+        $permissions_super_admin = ['view-stall', 'add-stall', 'update-stall', 'remove-stall', 'view-employee', 'add-employee', 'edit-employee', 'remove-employee'];
 
-        foreach($permissions as $p){
-            $role->givePermissionTo($p);
+        foreach($permissions_admin as $p){
+            $admin->givePermissionTo($p);
         }
 
+        $superAdmin->givePermissionTo($p);
+        foreach($permissions_super_admin as $p){
+            $admin->givePermissionTo($p);
+        }
         $user = User::create([
             'name' => 'Nabihah Alya Putriningtiyas',
             'email' => 'nabihahalya24@gmail.com',
             'password' => bcrypt('admin123')
         ]);
 
-        $user->assignRole($role);
+        $user1 = User::create([
+            'name' => 'ggmu',
+            'email' => 'superadmin@galangpramudya0101.com',
+            'password' => bcrypt('admin123')
+        ]);
+
+        $user2 = User::create([
+            'name' => 'superadmin',
+            'email' => 'superadmin@gmail.com',
+            'password' => bcrypt('superadmin123')
+        ]);
+
+
+        $user3 = User::create([
+            'name' => 'Myrza Pandu Pamungkas',
+            'email' => 'myrzapandu03@gmail.com',
+            'password' => bcrypt('admin123')
+        ]);
+
+        $user->assignRole($admin);
+        $user1->assignRole($superAdmin);
+        $user2->assignRole($superAdmin);
+        $user3->assignRole($admin);
 
         $stall_1 = new Stall();
         $stall_1->name = 'Sebastien';

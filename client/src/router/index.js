@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { BASE_API_URL } from '@/config.js'
 import { useLoading } from '@/services/useLoading'
+import { useAuthStore } from '@/stores/auth'
 const loading = useLoading()
 const router = createRouter({
   history: createWebHistory('/simega/'),
@@ -11,6 +12,14 @@ const router = createRouter({
       component: () => import('../views/login/LoginView.vue'),
       meta: {
         backgroundComponent: 'loginbg',
+        showNavbar: false,
+      },
+    },
+    {
+      path: '/face',
+      name: 'face',
+      component: () => import('../views/Face.vue'),
+      meta: {
         showNavbar: false,
       },
     },
@@ -113,10 +122,60 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from, next) => {
+
+  const checkDb = async () => {
+    try {
+      const response = await fetch(BASE_API_URL + '/api/checkdb', {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+        },
+      })
+      if (response.status == 200) {
+        loading.hide()
+        return next('/')
+      } else {
+        sessionStorage.setItem('flash_boolean_error', true);
+        loading.hide()
+        return next('/error')
+      }
+    } catch (error) {
+      console.error('Error memverifikasi token:', error)
+      sessionStorage.setItem('flash_boolean_error', true);
+      return next('/error')
+    }
+  }
+
+  const verifyToken = async (token) => {
+    try {
+      const response = await fetch(BASE_API_URL + '/api/verify-token', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+      })
+      if (response.status == 200) {
+        console.log("success")
+        return next('/home')
+      } else if(response.status == 500) {
+        sessionStorage.setItem('flash_boolean_error', true);
+        return next('/error')
+      }
+      else {
+        localStorage.removeItem('token')
+        return next('/')
+      }
+    } catch (error) {
+      console.error('Error memverifikasi token:', error)
+      sessionStorage.setItem('flash_boolean_error', true);
+      return next('/error')
+    }
+  }
+
+  const authStore = useAuthStore()
   const app = ['/home', '/kedai', '/pegawai', '/penggajian']
   const token = localStorage.getItem('token')
-  loading.hide()
-
   if (to.meta.requiresAuth && !token) {
     return next({ path: '/' })
   }
@@ -124,70 +183,55 @@ router.beforeEach(async (to, from, next) => {
   if (from.path === '/'){
     if(app.includes(to.path)){
       loading.show()
+      await authStore.fetchUser()
+      loading.hide()
     }
-  }
 
-  if (from.path === '/'){
     if (to.path === '/' && token) {
       loading.show()
       console.log('masuk')
-      try {
-        const response = await fetch(BASE_API_URL + '/api/verify-token', {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        if (response.status == 200) {
-          return next('/home')
-        } else if(response.status == 500) {
-          sessionStorage.setItem('flash_boolean_error', true);
-          return next('/error')
-        }
-        else {
-          localStorage.removeItem('token')
-          return next('/')
-        }
-      } catch (error) {
-        console.error('Error memverifikasi token:', error)
-        sessionStorage.setItem('flash_boolean_error', true);
-        return next('/error')
-      }
+      await verifyToken(token)
     }
+
+
     if(to.path === '/error'){
-      loading.show()
       if (sessionStorage.getItem('flash_boolean_error') == "true"){
-        sessionStorage.setItem('flash_boolean_error', "false")
+        sessionStorage.setItem('flash_boolean_error', false)
+        loading.hide()
         return next()
-      } else {
+      } else if(token){
+        loading.show()
         return next('/home')
+      } else {
+        loading.show()
+        await checkDb()
       }
     }
   } else {
-    if(to.meta.requiresAuth && token){
-      try {
-        const response = await fetch(BASE_API_URL + '/api/verify-token', {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        if (response.status == 200) {
-          return next()
-        } else if(response.status == 500) {
-          sessionStorage.setItem('flash_boolean_error', true);
-          return next('/error')
-        }
-        else {
-          localStorage.removeItem('token')
-          return next('/')
-        }
-      } catch (error) {
-        console.error('Error memverifikasi token:', error)
-        sessionStorage.setItem('flash_boolean_error', true);
-        return next('/error')
-      }
-    }
+    // if(to.meta.requiresAuth && token){
+    //   try {
+    //     const response = await fetch(BASE_API_URL + '/api/verify-token', {
+    //       method: 'GET',
+    //       headers: {
+    //         Authorization: `Bearer ${token}`,
+    //       },
+    //     })
+    //     if (response.status == 200) {
+    //       return next()
+    //     } else if(response.status == 500) {
+    //       sessionStorage.setItem('flash_boolean_error', true);
+    //       return next('/error')
+    //     }
+    //     else {
+    //       localStorage.removeItem('token')
+    //       return next('/')
+    //     }
+    //   } catch (error) {
+    //     console.error('Error memverifikasi token:', error)
+    //     sessionStorage.setItem('flash_boolean_error', true);
+    //     return next('/error')
+    //   }
+    // }
   }
 
   return next()

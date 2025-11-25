@@ -1,21 +1,138 @@
-<script>
-export default {
-  name: 'AddEmployeeForm',
-  computed: {
-    cardStyle() {
-      return {
-        '--max-width': '500px',
-      }
-    },
+<script setup>
+import { reactive, ref, watch, computed, onMounted } from 'vue'
+import { BASE_URL } from '@/config'
+import { useAuthStore } from '@/stores/auth'
+import IconSpinner from '@/components/utilities/IconSpinner.vue'
+
+const maxwidth = '600px'
+const props = defineProps({
+  dataToEdit: {
+    type: Object,
+    default: null,
   },
+  loading: { type: Boolean, default: false }
+})
+const previewFotoUrl = ref('')
+const fileName = ref('')
+const emit = defineEmits(['close', 'submit-data'])
+const authStore = useAuthStore()
+
+const isSuperAdmin = computed(() => {
+  const user = authStore.user
+  if (!user || !user.roles) return false
+  if (Array.isArray(user.roles) && user.roles.includes('superadmin')) {
+    return true
+  }
+  if (Array.isArray(user.roles) && user.roles.some((r) => r.name === 'superadmin')) {
+    return true
+  }
+  return false
+})
+
+const form = reactive({
+  name: '',
+  email: '',
+  nomor: '',
+  birthdate: '',
+  status: '',
+  photo: null,
+})
+
+const resetForm = () => {
+  form.name = ''
+  form.email = ''
+  form.nomor = ''
+  form.birthdate = ''
+  form.status = ''
+  form.photo = null
+  fileName.value = ''
 }
+
+const modalTitle = computed(() => {
+  return props.dataToEdit ? 'Edit Data Pegawai' : 'Tambah Data Pegawai'
+})
+
+watch(
+  () => props.dataToEdit,
+  (newData) => {
+    if (newData) {
+      form.name = newData.user?.name || newData.name || ''
+      form.email = newData.user?.email || newData.email || ''
+      form.nomor = newData.phone_number || newData.nomor || ''
+      form.birthdate = newData.date_of_birth || newData.birth_date || ''
+
+      const s = newData.status ? String(newData.status).toLowerCase().trim() : ''
+      if (s === 'aktif' || s === 'active' || s === '1') form.status = 'Aktif'
+      else if (s === 'resign' || s === 'inactive' || s === '0') form.status = 'Resign'
+      else if (s === 'cuti') form.status = 'Cuti'
+      else form.status = newData.status
+
+      form.photo = null
+      fileName.value = ''
+
+      if (newData.image_url) {
+        previewFotoUrl.value = newData.image_url
+      } else if (newData.foto_path) {
+        if (newData.foto_path.startsWith('storage/')) {
+          previewFotoUrl.value = `${BASE_URL}/${newData.foto_path}`
+        } else {
+          previewFotoUrl.value = `${BASE_URL}/storage/${newData.foto_path}`
+        }
+      } else {
+        previewFotoUrl.value = ''
+      }
+    } else {
+      resetForm()
+      previewFotoUrl.value = ''
+    }
+  },
+  { immediate: true },
+)
+
+const handleFileUpload = (event) => {
+  const file = event.target.files[0]
+  if (file) {
+    form.photo = file
+    fileName.value = file.name
+    previewFotoUrl.value = URL.createObjectURL(file)
+  } else {
+  }
+}
+
+const handleSubmit = () => {
+  const formData = new FormData()
+  formData.append('name', form.name)
+  formData.append('email', form.email)
+  formData.append('birth_date', form.birthdate)
+  formData.append('nomor', form.nomor)
+  formData.append('status', form.status)
+  if (isSuperAdmin.value) {
+      formData.append('role', form.role || 'employee')
+  } else {
+      formData.append('role', 'employee')
+  }
+  if (form.photo) {
+    formData.append('photo', form.photo)
+  }
+  if (props.dataToEdit) {
+    formData.append('_method', 'PUT')
+  }
+  emit('submit-data', formData, props.dataToEdit?.id)
+}
+
+onMounted(() => {
+  if (!authStore.user) {
+    authStore.fetchUser()
+  }
+})
+
 </script>
 
 <template>
-  <div class="modal-overlay" @click.self="$emit('close')">
-    <div class="add-data-card" :style="cardStyle">
+  <div v-if="props.loading == false" class="modal-overlay" @click.self="$emit('close')">
+    <div class="add-data-card" :style="{ '--maxwidth': maxwidth }">
       <div class="header">
-        <span class="title">Tambah Data</span>
+        <span class="title">{{ modalTitle }}</span>
         <button class="close-btn" @click="$emit('close')">
           <svg
             width="22"
@@ -40,135 +157,233 @@ export default {
         </button>
       </div>
 
-      <form class="form-content">
-        <div class="form-group">
-          <label for="nama">Nama</label>
-          <input type="text" placeholder="Nama Pegawai" class="text-input" id="nama" />
-        </div>
+      <form class="form-content" @submit.prevent="handleSubmit">
+        <div class="form-group" v-if="isSuperAdmin">
+          <label>Tipe Akun</label>
+          <div class="select-wrapper">
+            <select v-model="form.role" class="text-input select-input">
+              <option value="employee">Pegawai</option>
+              <option value="admin">Admin</option>
+            </select>
+            <svg
+              class="select-arrow"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
 
-        <div class="form-group">
-          <label for="birthdate">Tanggal Lahir</label>
-          <input type="date" id="birthdate" name="birthdate" class="text-input" />
+          <small
+            v-if="form.role === 'admin'"
+            style="color: #7352ad; font-size: 10px; margin-top: 4px; font-style: italic"
+          >
+            *Admin memiliki akses manajemen data pegawai.
+          </small>
         </div>
-
         <div class="form-group">
-          <label for="email">Email</label>
+          <label>Nama</label>
           <input
-            type="email"
-            placeholder="username@gmail.com"
+            v-model="form.name"
+            type="text"
+            placeholder="Nama Pegawai"
             class="text-input"
-            id="email"
-            autocomplete="email"
+            required
           />
         </div>
 
         <div class="form-group">
-          <label for="status-aktif">Status</label>
+          <label>Tanggal Lahir</label>
+          <input v-model="form.birthdate" type="date" class="text-input" required />
+        </div>
 
+        <div class="form-group">
+          <label>Email</label>
+          <input
+            v-model="form.email"
+            type="email"
+            placeholder="username@gmail.com"
+            class="text-input"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Nomor</label>
+          <input
+            v-model="form.nomor"
+            type="tel"
+            placeholder="0810000000"
+            class="text-input"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Status</label>
           <div class="status-options">
-            <input
-              type="radio"
-              id="status-aktif"
-              name="status"
-              value="Aktif"
-              checked
-              style="display: none"
-            />
-            <div class="status-box active-status">Aktif</div>
-
-            <input
-              type="radio"
-              id="status-resign"
-              name="status"
-              value="Resign"
-              style="display: none"
-            />
-            <div class="status-box">Resign</div>
-
-            <input type="radio" id="status-cuti" name="status" value="Cuti" style="display: none" />
-            <div class="status-box">Cuti</div>
+            <div
+              class="status-box"
+              :class="{ 'bg-green': form.status === 'Aktif' }"
+              @click="form.status = 'Aktif'"
+            >
+              Aktif
+            </div>
+            <div
+              class="status-box"
+              :class="{ 'bg-red': form.status === 'Resign' }"
+              @click="form.status = 'Resign'"
+            >
+              Resign
+            </div>
+            <div
+              class="status-box"
+              :class="{ 'bg-yellow': form.status === 'Cuti' }"
+              @click="form.status = 'Cuti'"
+            >
+              Cuti
+            </div>
           </div>
         </div>
 
         <div class="form-group file-upload-group">
-          <label for="employee-photo">Foto Pegawai</label>
-
-          <div class="file-input-area">
-            <input
-              type="file"
-              id="employee-photo"
-              name="employeePhoto"
-              style="display: none"
-              accept="image/*"
-            />
-
-            <button
-              type="button"
-              class="file-btn"
-              onclick="document.getElementById('employee-photo').click()"
-            >
-              + Tambahkan File
-            </button>
-
-            <span class="file-size-limit">Maksimal file 1 MB</span>
+          <label>Foto Pegawai</label>
+          <div class="upload-wrapper">
+            <img v-if="previewFotoUrl" :src="previewFotoUrl" class="preview-avatar" alt="Preview" />
+            <div class="file-input-area">
+              <input
+                type="file"
+                id="employee-photo"
+                style="display: none"
+                accept="image/*"
+                @change="handleFileUpload"
+              />
+              <button
+                type="button"
+                class="file-btn"
+                onclick="document.getElementById('employee-photo').click()"
+              >
+                + {{ fileName || props.dataToEdit ? 'Ganti File' : 'Tambahkan File' }}
+              </button>
+              <span class="file-size-limit" :class="{ 'text-bold': fileName }">
+                {{ fileName ? fileName : 'Maksimal file 1 MB' }}
+              </span>
+            </div>
           </div>
         </div>
 
         <div class="form-actions">
-          <button type="reset" class="reset-btn">Reset</button>
+          <button type="button" class="reset-btn" @click="resetForm">Reset</button>
           <button type="submit" class="save-btn">Simpan</button>
         </div>
       </form>
     </div>
   </div>
+  <div v-if="props.loading == true" @click.self="close" class="loading-add">
+      <IconSpinner :color="'#ebe0ff'" />
+  </div>
 </template>
 
 <style scoped>
-/* Modal Overlay untuk Pop-up */
+.select-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.select-input {
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  background-color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 35px;
+}
+
+.select-arrow {
+  position: absolute;
+  right: 15px;
+  pointer-events: none;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.select-wrapper:hover .select-arrow {
+  color: #393266;
+}
+
+.bg-green {
+  background-color: #2ecc71 !important;
+  color: white !important;
+  border: 1px solid #27ae60 !important;
+  font-weight: 600;
+}
+.bg-red {
+  background-color: #e74c3c !important;
+  color: white !important;
+  border: 1px solid #c0392b !important;
+  font-weight: 600;
+}
+.bg-yellow {
+  background-color: #ffffff !important;
+  color: #000 !important;
+  border: 1px solid #e2e2e2 !important;
+  font-weight: 600;
+}
+
 .modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.5); /* Overlay gelap */
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 1000; /* Pastikan modal di atas elemen lain */
+  z-index: 1000;
+  padding: 20px;
+  box-sizing: border-box;
 }
 
-/* Main Card Styling */
 .add-data-card {
-  /* Menggunakan CSS Variable untuk lebar responsif */
   width: 90%;
-  max-width: var(--max-width, 305px);
+  max-width: var(--maxwidth, 305px);
   height: auto;
-  /* Desain Card */
-  background-color: #ebe0ff; /* Warna latar belakang dari desain */
+  max-height: 90vh;
+  background-color: #ebe0ff;
   border-radius: 20px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-  padding: 15px; /* Padding dalam card */
+  padding: 20px;
   font-family: 'Poppins', sans-serif;
+  display: flex;
+  flex-direction: column;
 }
 
-/* Responsivitas untuk Layar Lebih Besar */
 @media (min-width: 600px) {
   .add-data-card {
-    /* Pada layar besar, gunakan lebar yang lebih nyaman */
     width: 400px;
-    height: 500px; /* Atur tinggi sesuai kebutuhan jika scroll tidak diinginkan */
   }
 }
 
-/* --- Header & Close Button --- */
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 10px;
+  padding-bottom: 15px;
   margin-bottom: 10px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
 }
 
 .title {
@@ -184,17 +399,25 @@ export default {
   padding: 5px;
 }
 
-/* --- Form Content --- */
 .form-content {
   display: flex;
   flex-direction: column;
   gap: 15px;
+  overflow-y: auto;
+  padding-right: 5px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.form-content::-webkit-scrollbar {
+  display: none;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  width: 100%;
 }
 
 .form-group label {
@@ -203,108 +426,95 @@ export default {
   color: #000;
 }
 
-/* Input Fields */
 .text-input,
 .small-input,
 .medium-input {
+  width: 100%;
   background-color: #fff;
   border: none;
   border-radius: 5px;
   padding: 10px;
   font-size: 14px;
-  color: #000;
+  color: rgba(0, 0, 0, 0.5);
   box-sizing: border-box;
 }
 
-.text-input::placeholder,
-.small-input::placeholder,
-.medium-input::placeholder {
-  color: #b1b9c8; /* Warna placeholder dari desain */
+.text-input::placeholder {
+  color: rgba(0, 0, 0, 0.5);
 }
 
-/* --- Date Inputs (Tanggal Lahir) --- */
-.date-inputs {
-  display: flex;
-  gap: 10px;
-}
-
-.date-part {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.date-part input {
-  text-align: center;
-}
-
-.date-part label {
-  text-align: center; /* Sesuaikan label tanggal/bulan/tahun */
-  font-size: 14px;
-}
-
-.date-part:nth-child(1) {
-  flex: 0.3;
-} /* Tanggal */
-.date-part:nth-child(2) {
-  flex: 0.4;
-} /* Bulan */
-.date-part:nth-child(3) {
-  flex: 0.3;
-} /* Tahun */
-
-/* --- Status Options --- */
 .status-options {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .status-box {
   background-color: #fff;
   border-radius: 5px;
-  padding: 5px 15px;
+  padding: 8px 10px;
   font-size: 14px;
   cursor: pointer;
   text-align: center;
-  flex: 1; /* Agar membagi lebar secara merata */
+  flex: 1;
   min-width: 60px;
+  color: rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
 }
 
-.active-status {
-  /* Contoh styling untuk status aktif jika ada */
-  font-weight: 600;
-  border: 2px solid #393266;
+.file-upload-group {
+  margin-top: 5px;
 }
 
-/* --- File Upload --- */
+.upload-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 5px;
+}
+
+.preview-avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #7152ad;
+  flex-shrink: 0;
+}
+
 .file-input-area {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-grow: 1;
+  overflow: hidden;
 }
 
 .file-btn {
   background-color: #fff;
-  color: #000;
+  color: rgba(0, 0, 0, 0.5);
   border: none;
   border-radius: 5px;
-  padding: 5px 10px;
+  padding: 8px 12px;
   font-size: 12px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .file-size-limit {
-  font-size: 9px;
+  font-size: 10px;
   color: #000;
-  white-space: nowrap; /* Mencegah teks batas file pindah baris */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* --- Action Buttons --- */
 .form-actions {
   display: flex;
   justify-content: space-between;
-  margin-top: 20px;
-  gap: 20px;
+  gap: 15px;
+  margin-top: 10px;
+  flex-shrink: 0;
 }
 
 .reset-btn,
@@ -312,7 +522,7 @@ export default {
   border: none;
   border-radius: 20px;
   color: #fff;
-  padding: 8px 15px;
+  padding: 10px 15px;
   font-size: 14px;
   font-weight: 400;
   cursor: pointer;
@@ -321,25 +531,31 @@ export default {
 
 .reset-btn {
   background-color: #b39bdf;
+  flex: 0.4;
 }
 
 .save-btn {
   background-color: #b39bdf;
+  flex: 0.6;
 }
 
-/* Penyesuaian lebar tombol Save & Reset dari desain */
-.form-actions .reset-btn {
-  flex: 0.35; /* Lebih kecil */
-}
-.form-actions .save-btn {
-  flex: 0.5; /* Lebih besar */
+.reset-btn:hover,
+.save-btn:hover {
+  background-color: #393266;
 }
 
-/* Optional: Scrollbar for long content on desktop */
-@media (min-width: 600px) {
-  .form-content {
-    max-height: calc(500px - 70px); /* 500px card height - header/padding */
-    overflow-y: auto;
-  }
+.loading-add {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: scaleUp 0.2s ease-out;
+  width: 90%;
+  max-width: var(--maxwidth, 305px);
+  height: auto;
+  max-height: 90vh;
+  padding: 20px;
+  font-family: 'Poppins', sans-serif;
+  flex-direction: column;
 }
 </style>
+

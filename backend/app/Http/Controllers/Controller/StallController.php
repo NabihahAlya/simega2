@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use App\Models\Stall;
 use App\Models\Shift;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Log;
 
 use Illuminate\Support\Facades\DB;
 
@@ -37,11 +38,11 @@ class StallController extends Controller
     {
         $request->validate([
             'name' => 'required|string',
-            'address' => 'required|min:8',
+            'address' => 'required|string',
             'location' => 'required|string',
             'image' => 'required|image|mimes:jpeg,png,jpg,svg|max:2048',
-            'shifts'               => 'sometimes|array',
-            'shifts.*.start_time'  => 'required_with:shifts|date_format:H:i:s',
+            'shifts' => 'sometimes|array',
+            'shifts.*.start_time' => 'required_with:shifts|date_format:H:i:s',
             'shifts.*.finish_time' => 'required_with:shifts|date_format:H:i:s',
             'shifts.*.number_of_workers' => 'required_with:shifts|integer|min:1'
         ]);
@@ -52,7 +53,7 @@ class StallController extends Controller
             $file = $request->file('image');
             $filename = time() . '_' . $file->getClientOriginalName();
             $file->storeAs('uploads', $filename, 'public');
-            if (!$file->isValid()){
+            if (!$file->isValid()) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'File image tidak valid'
@@ -69,13 +70,14 @@ class StallController extends Controller
         $stall->image = $encryptedFile;
         $stall->save();
 
+        if ($request->has('shifts')) {
+            $shifts = $request->input('shifts');
+            foreach ($shifts as $shift_req) {
+                $start_time = $shift_req['start_time'];
+                $finish_time = $shift_req['finish_time'];
+                $number_of_workers = $shift_req['number_of_workers'];
 
-        if($request->shifts){
-            foreach($request->shifts as $s){
-                $start_time = $s['start_time'];
-                $finish_time = $s['finish_time'];
-                $number_of_workers = $s['number_of_workers'];
-                $shift = Shift::where('start_time', $start_time,)->where('finish_time', $finish_time)->first();
+                $shift = Shift::where('start_time', $start_time)->where('finish_time', $finish_time)->first();
                 if ($shift) {
                     $shift->stalls()->attach($stall->id, ['number_of_workers' => $number_of_workers]);
                 } else {
@@ -83,7 +85,7 @@ class StallController extends Controller
                     $shift->start_time = $start_time;
                     $shift->finish_time = $finish_time;
                     $shift->save();
-                    $shift->stalls()->attach($stall_id, ['number_of_workers' => $number_of_workers]);
+                    $shift->stalls()->attach($stall->id, ['number_of_workers' => $number_of_workers]);
                 }
             }
         }
@@ -93,10 +95,9 @@ class StallController extends Controller
             'data' => [
                 "id" => $stall->id,
                 "name" => $stall->name,
-                "address" => $stall->address,
+                "address" => $stall->address, 'UTF-8', 'auto',
                 "location" => ["longitude" => $longitude, "latitude" => $latitude],
-                "image" =>  $stall->image,
-                "shifts" => $stall->shifts,
+                "image" => $stall->image,
                 "created_at" => $stall->created_at,
                 "updated_at" => $stall->updated_at
             ]
@@ -131,7 +132,7 @@ class StallController extends Controller
     {
         $request->validate([
             'name' => 'required|string',
-            'address' => 'required|min:8',
+            'address' => 'required|string',
             'location' => 'required|string',
             'image' => 'image|mimes:jpeg,png,jpg,svg|max:2048',
             'shifts'               => 'sometimes|array',
@@ -140,7 +141,10 @@ class StallController extends Controller
             'shifts.*.number_of_workers' => 'required_with:shifts|integer|min:1'
         ]);
 
-        $stall = Stall::find($id);
+        $data = Stall::find($id);
+        $stall = $data['stall'];
+        $stall_shifts = $data['shifts'];
+
         if($stall == null){
             return response()->json([
                 'message' => 'Kedai tidak ditemukan',
@@ -188,29 +192,61 @@ class StallController extends Controller
         }
 
         $stall->save();
+
+        foreach ($request->shifts as $s){
+            $shifts_request[] = [
+                $s['start_time'],
+                $s['finish_time']
+            ];
+        }
+
+        foreach ($stall_shifts as $s){
+            $sifts_stall[] = [
+                $s->start_time,
+                $s->finish_time
+            ];
+        }
+
+        $data_shifts = $this->diff_time_slots($shifts_request, $sifts_stall);
+        $add_shifts = $data_shifts['add_shifts'];
+        $remove_shifts = $data_shifts['remove_shifts'];
+        $same_shifts = $data_shifts['same_shifts'];
+        $index_same1 = $data_shifts['index_same1'];
+        $index_same2 = $data_shifts['index_same2'];
+        $index_add = $data_shifts['index_add'];
+
         $shifts = [];
-        if($request->shifts){
-            foreach($request->shifts as $s){
-                $start_time_req = $s['start_time'];
-                $finish_time_req = $s['finish_time'];
-                $number_of_workers_req = $s['number_of_workers'];
-                $shift = Shift::where('start_time', $start_time_req,)->where('finish_time', $finish_time_req)->first();
-                if ($shift) {
-                    $existingShift = DB::table('stall_shift')
-                    ->where('stall_id', $stall->id)
-                    ->where('shift_id', $shift->id)
-                    ->first();
+
+        if($same_shifts){
+            foreach($same_shifts as $index => $s){
+                if($request->shifts[$index_same1[$index]]['number_of_workers'] != $stall_shifts[$index_same1[$index]]->number_of_workers){
+                    $shift = Shift::where('start_time', $s[0])->where('finish_time', $s[1])->first();
                     $shifts[] = $shift;
-                    if ($existingShift == null){
-                        $shift->stalls()->attach($stall->id, ['number_of_workers' => $number_of_workers_req]);
-                    }
-                } else{
+                    $shift->stalls()->updateExistingPivot($stall->id ,['number_of_workers' => $request->shifts[$index_same1[$index]]['number_of_workers']]);
+                }
+            }
+        }
+
+        if($remove_shifts){
+            foreach($remove_shifts as $index => $s){
+                $shift = Shift::where('start_time', $s[0])->where('finish_time', $s[1])->first();
+                $shift->stalls()->detach($stall->id);
+            }
+        }
+
+        if($add_shifts){
+            foreach($add_shifts as $index => $s){
+                $shift = Shift::where('start_time', $s[0])->where('finish_time', $s[1])->first();
+                if ($shift){
+                    $shifts[] = $shift;
+                    $shift->stalls()->attach($stall->id ,['number_of_workers' => $request->shifts[$index_add[$index]]['number_of_workers']]);
+                } else {
                     $shift = new Shift();
-                    $shift->start_time = $start_time_req;
-                    $shift->finish_time = $finish_time_req;
+                    $shift->start_time = $s[0];
+                    $shift->finish_time = $s[1];
                     $shift->save();
                     $shifts[] = $shift;
-                    $shift->stalls()->attach($stall->id, ['number_of_workers' => $number_of_workers_req]);
+                    $shift->stalls()->attach($stall->id, ['number_of_workers' => $request->shifts[$index_add[$index]]['number_of_workers']]);
                 }
             }
         }
@@ -223,7 +259,7 @@ class StallController extends Controller
                 "address" => $stall->address,
                 "location" => ["longitude" => $longitude, "latitude" => $latitude],
                 "image" =>  $stall->image,
-                "shifts" => $shift,
+                "shifts" => $shifts,
                 "created_at" => $stall->created_at,
                 "updated_at" => $stall->updated_at
             ]
@@ -254,5 +290,33 @@ class StallController extends Controller
 
         Stall::destroy($id);
         return response()->json(['message' => 'Data kedai berhasil dihapus']);
+    }
+
+    public function diff_time_slots($req, $stall) {
+        $add_shifts = [];
+        $remove_shifts = [];
+        $same_shifts = [];
+        $index_same1 = [];
+        $index_same2 = [];
+        $index_add = [];
+
+        foreach ($req as $index => $slot) {
+            if (!in_array($slot, $stall)) {
+                $add_shifts[] = $slot;
+                $index_add[] = $index;
+            } else {
+                $same_shifts[] = $slot;
+                $index_same1[] = $index;
+            }
+        }
+        foreach ($stall as $index => $slot) {
+            if (!in_array($slot, $req)) {
+                $remove_shifts[] = $slot;
+            } else {
+                $index_same2[] = $index;
+            }
+        }
+
+        return ['add_shifts' => $add_shifts, 'remove_shifts' => $remove_shifts, 'same_shifts' => $same_shifts, 'index_same1' => $index_same1, 'index_same2' => $index_same2, 'index_add' => $index_add];
     }
 }
