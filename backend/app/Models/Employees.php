@@ -33,19 +33,6 @@ class Employees extends Model
         return $this->belongsTo(User::class, 'user_id'); 
     }
 
-    
-
-    // public function stalls()
-    // {
-        
-    //     return $this->belongsToMany(
-    //         Stall::class, 
-    //         'employee_stall', // Asumsi nama tabel pivot kamu untuk Employees - Stall
-    //         'employee_id',    // Kunci di pivot merujuk ke Model Employees
-    //         'stall_id'        // Kunci di pivot merujuk ke Model Stall
-    //     );
-    // }
-
     public function stalls()
     {
         return $this->belongsToMany(Stall::class, 'employee_stall', 'employee_id', 'stall_id');

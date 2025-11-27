@@ -31,4 +31,8 @@ class User extends Authenticatable
     return $this->hasOne(Employees::class, 'user_id'); 
     }
 
+    public function stalls()
+    {
+        return $this->belongsToMany(Stall::class, 'employee_stall','employee_id');
+    }
 } 

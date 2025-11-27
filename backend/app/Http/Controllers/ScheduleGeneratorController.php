@@ -87,6 +87,7 @@ class ScheduleGeneratorController extends Controller
             $availableEmployees = Employees::whereHas('stalls', function($query) use ($request) {
                 $query->where('stall_id', $request->stall_id);
             })->get(); 
+            return response()->json($availableEmployees);
             if ($availableEmployees->isEmpty() || $shiftsNeeded->isEmpty()) {
                 return response()->json(['message' => 'Tidak ada karyawan atau shift yang terdaftar untuk kedai ini.'], 404);
             }      
