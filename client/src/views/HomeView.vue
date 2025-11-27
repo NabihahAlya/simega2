@@ -4,6 +4,7 @@ import { useLoading } from '@/services/useLoading'
 const loading = useLoading()
 loading.hide()
 import { ref } from 'vue'
+import Modall from '@/components/Berandamodal.vue'
 
 const kedai = ref({
   nama: 'Kedai Sebastien',
@@ -20,14 +21,23 @@ const kedai = ref({
     },
   ],
 })
+
+const showModal = ref(false)
+const handleClose = () => {
+  showModal.value = false
+}
+const handleOpen = () => {
+  showModal.value = true
+}
 </script>
 
 <template>
   <main class="layout">
+    <Modall v-if="showModal" @close="handleClose"></Modall>
     <TitlePage>Beranda</TitlePage>
     <div class="scrollable-content">
       <div class="main-content">
-        <div class="info-card">
+        <div class="info-card" @click="handleOpen">
           <div class="card-header">
             <span class="kedai-title">{{ kedai.nama }}</span>
           </div>
@@ -48,7 +58,7 @@ const kedai = ref({
           </div>
         </div>
 
-        <div class="info-card">
+        <div class="info-card" @click="handleOpen">
           <div class="card-header">
             <span class="kedai-title">{{ kedai.nama }}</span>
           </div>
@@ -69,7 +79,7 @@ const kedai = ref({
           </div>
         </div>
 
-        <div class="info-card">
+        <div class="info-card" @click="handleOpen">
           <div class="card-header">
             <span class="kedai-title">{{ kedai.nama }}</span>
           </div>
@@ -90,7 +100,7 @@ const kedai = ref({
           </div>
         </div>
 
-        <div class="info-card">
+        <div class="info-card" @click="handleOpen">
           <div class="card-header">
             <span class="kedai-title">{{ kedai.nama }}</span>
           </div>
@@ -142,6 +152,10 @@ const kedai = ref({
   box-sizing: border-box;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
   margin: 0;
+}
+
+.info-card:hover {
+  background-color: #e9dffc;
 }
 
 .card-header {

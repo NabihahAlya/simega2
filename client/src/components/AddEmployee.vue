@@ -11,7 +11,7 @@ const props = defineProps({
     type: Object,
     default: null,
   },
-  loading: { type: Boolean, default: false }
+  loading: { type: Boolean, default: false },
 })
 
 const previewFotoUrl = ref('')
@@ -56,9 +56,8 @@ const fetchStalls = async () => {
       throw new Error(`HTTP error! Status: ${response.status}`)
     }
     const result = await response.json()
-    stallOptions.value = result.data || result 
-  } catch (error) {
-  }
+    stallOptions.value = result.data || result
+  } catch (error) {}
 }
 
 const resetForm = () => {
@@ -195,12 +194,7 @@ onMounted(() => {
         <div class="form-group" v-if="isSuperAdmin">
           <label for="tipe">Tipe Akun</label>
           <div class="select-wrapper">
-            <select
-              v-model="form.role"
-              class="text-input select-input"
-              id="tipe"
-              name="role"
-            >
+            <select v-model="form.role" class="text-input select-input" id="tipe" name="role">
               <option value="employee">Pegawai</option>
               <option value="admin">Admin</option>
             </select>
@@ -334,11 +328,11 @@ onMounted(() => {
                 {{ values.length }} Kedai dipilih
               </span>
             </template>
-             <template #noResult>
-              <span style="font-size: 12px; color: #888;">Oops, kedai tidak ditemukan.</span>
+            <template #noResult>
+              <span style="font-size: 12px; color: #888">Oops, kedai tidak ditemukan.</span>
             </template>
             <template #noOptions>
-              <span style="font-size: 12px; color: #888;">Data kedai kosong.</span>
+              <span style="font-size: 12px; color: #888">Data kedai kosong.</span>
             </template>
           </multiselect>
         </div>
@@ -346,12 +340,7 @@ onMounted(() => {
         <div class="form-group file-upload-group">
           <label for="employee-photo">Foto Pegawai</label>
           <div class="upload-wrapper">
-            <img
-              v-if="previewFotoUrl"
-              :src="previewFotoUrl"
-              class="preview-avatar"
-              alt="Preview"
-            />
+            <img v-if="previewFotoUrl" :src="previewFotoUrl" class="preview-avatar" alt="Preview" />
             <div class="file-input-area">
               <input
                 type="file"
@@ -383,7 +372,7 @@ onMounted(() => {
     </div>
   </div>
   <div v-if="props.loading == true" @click.self="close" class="loading-add">
-      <IconSpinner :color="'#ebe0ff'" />
+    <IconSpinner :color="'#ebe0ff'" />
   </div>
 </template>
 
@@ -483,12 +472,13 @@ onMounted(() => {
 }
 
 .modal-overlay {
+  backdrop-filter: blur(10px);
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -554,9 +544,8 @@ onMounted(() => {
   display: none;
 }
 
-
 .form-group label,
-.form-group .label-text {  
+.form-group .label-text {
   font-size: 14px;
   font-weight: 400;
   color: #000;
