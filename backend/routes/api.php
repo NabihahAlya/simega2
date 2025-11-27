@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Admin\AdminPayrollController;
 use App\Http\Controllers\Employee\EmployeePayrollController;
+use \App\Http\Controllers\ScheduleGeneratorController;
 
 // =======================
 // AUTH ROUTES
@@ -71,9 +72,11 @@ Route::middleware('auth:sanctum')->group(function () {
     ###########
     #  jadwall  #
     ###########
-    Route::post('/schedule/check', [\App\Http\Controllers\ScheduleGeneratorController::class, 'check']);
-    Route::post('/schedule/generate', [\App\Http\Controllers\ScheduleGeneratorController::class, 'generate']);
-    Route::get('/schedule/show', [\App\Http\Controllers\ScheduleGeneratorController::class, 'show']);
+    Route::post('/schedule/check', [ScheduleGeneratorController::class, 'check']);
+    Route::post('/schedule/generate', [ScheduleGeneratorController::class, 'generate']);
+    Route::get('/schedule/show', [ScheduleGeneratorController::class, 'show']);
+    Route::post('/schedule/publish', [ScheduleGeneratorController::class, 'publish']);
+    Route::post('/schedule/swap', [ScheduleGeneratorController::class, 'swap']);
 
     ######################
     #  STALL and SHIFT  #

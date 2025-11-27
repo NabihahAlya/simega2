@@ -1,47 +1,64 @@
-<script>
+<script setup>
 import dayjs from 'dayjs'
 import 'dayjs/locale/id'
 import isoweek from 'dayjs/plugin/isoWeek'
+import { computed } from 'vue'
 dayjs.extend(isoweek)
-dayjs.locale('id') 
-export default {
-  name: 'ScheduleCardMobile',
-  props: {
-    shiftDate: {
-      type: String, 
-      required: true,
-    },
-    scheduleData: {
-      type: Array,
-      required: true,
-    },
+dayjs.locale('id')
+const props = defineProps({
+  shiftDate: {
+    type: String,
+    required: true,
   },
-  data() {
-    return {
-    }
+  scheduleData: {
+    type: Array,
+    required: true,
   },
-  computed: {
-    dayLabel() {
-      const date = dayjs(this.shiftDate)
-      return date.format('dddd, DD MMMM YYYY')
-    },
+  isDraft: {
+    type: Boolean,
+    default: false,
   },
-  methods: {
-    getAvatarUrl() {
-      const LARAVEL_BASE_URL = 'http://localhost:8000'
-      const AVATAR_PATH = '/storage/pegawai/default.svg'
-      return LARAVEL_BASE_URL + AVATAR_PATH
-    },
-    handleUserClick(user, timeSlot) {
-      alert(
-        `Anda mengklik detail pengguna ${user.name} (${user.role}) pada slot ${timeSlot}. Membuka profil...`,
-      )
-    },
-  },
+})
+
+const emit = defineEmits(['user-clicked'])
+const handleUserClick = (user, timeSlot) => {
+  if (props.isDraft) {
+    emit('user-clicked', {
+      user: user,
+      timeSlot: timeSlot,
+      shiftDate: props.shiftDate,
+      timeSlotId: timeSlot.time_slot_id || timeSlot.id,
+    })
+  }
+}
+
+const dayLabel = computed(() => {
+  const date = dayjs(props.shiftDate)
+  return date.format('dddd, DD MMMM YYYY')
+})
+
+const LARAVEL_BASE_URL = 'http://localhost:8000'
+const BASE_STORAGE_PATH = '/storage/pegawai/'
+const DEFAULT_AVATAR_FILE = 'default.svg'
+const getDefaultAvatarUrl = () => {
+  return LARAVEL_BASE_URL + BASE_STORAGE_PATH + DEFAULT_AVATAR_FILE
+}
+const getUserAvatarUrl = (user) => {
+  if (user && user.avatar_path) {
+    return user.avatar_path
+  }
+  return getDefaultAvatarUrl()
+}
+
+const onImageError = (event) => {
+  const defaultUrl = getDefaultAvatarUrl()
+  if (event.target.src !== defaultUrl) {
+    event.target.src = defaultUrl
+  }
 }
 </script>
-
 <template>
+  <div class="card-list-container"></div>
   <div class="schedule-card-mobile">
     <div class="card-wrapper">
       <div class="card-background"></div>
@@ -49,29 +66,30 @@ export default {
         <div class="day-header">
           <span class="day-label">{{ dayLabel }}</span>
         </div>
-
         <div class="schedule-grid">
           <div v-for="(slot, index) in scheduleData" :key="index" class="time-slot-item">
             <div class="time-range-column">
               <span class="time-range">{{ slot.time }}</span>
             </div>
-
             <div class="user-list-column">
               <div
                 v-for="(user, userIndex) in slot.users"
                 :key="userIndex"
-                class="user-group clickable"
-                @click="handleUserClick(user, slot.time)"
+                class="user-group"
+                :class="{ clickable: props.isDraft }"
+                @click="handleUserClick(user, slot)"
               >
                 <div class="user-avatar-container">
                   <img
                     class="user-avatar"
-                    :src="getAvatarUrl()"
+                    :src="getUserAvatarUrl(user)"
+                    @error="onImageError($event)"
                     alt="User Avatar"
                     width="34"
                     height="34"
                   />
                 </div>
+
                 <div class="user-details">
                   <span class="user-name">{{ user.name }}</span>
                   <span class="user-role" :class="user.role ? user.role.toLowerCase() : ''">{{
@@ -87,7 +105,6 @@ export default {
     </div>
   </div>
 </template>
-
 
 <style scoped>
 .time-range-column {

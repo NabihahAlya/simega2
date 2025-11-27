@@ -162,7 +162,7 @@ class EmployeesController extends Controller
         
         return response()->json([
             'message' => 'Data berhasil diperbarui',
-            'data' => $pegawai->load(['user.roles', 'user.stalls:id,name']) 
+            'data' => $pegawai->load(['user.roles', 'stalls:id,name']) 
         ], 200);
     }
 
@@ -205,5 +205,10 @@ class EmployeesController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    public function stalls() 
+    {
+        return $this->belongsToMany(Stall::class, 'employee_stall'); 
     }
 }

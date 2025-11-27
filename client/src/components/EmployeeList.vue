@@ -7,29 +7,51 @@ defineProps({
     type: Array,
     required: true,
   },
+  isSelectionMode: {
+    type: Boolean,
+    default: false,
+  },
 })
+
 const isLoading = ref(false)
+const emit = defineEmits(['employee-selected'])
 </script>
 
 <template>
   <div class="page-container">
     <div class="pegawai-list">
       <div id="text" v-if="isLoading">Loading data...</div>
-      <RouterLink
+
+      <template
         v-else
         v-for="pegawai in pegawaiList"
         :key="pegawai.id"
-        :to="'/pegawai/' + pegawai.user_id"
+        @click="$emit('employee-selected', pegawai)"
       >
-        <div class="pegawai-card">
+        <RouterLink v-if="!isSelectionMode" :to="'/pegawai/' + pegawai.user_id">
+          <div class="pegawai-card">
+            <img :src="pegawai.image_url" alt="Foto Pegawai" class="avatar" />
+            <div class="info">
+              <div class="nama">{{ pegawai.user.name }}</div>
+
+              <div class="id">Id: {{ pegawai.user_id }}</div>
+            </div>
+
+            <div class="status">{{ pegawai.status }}</div>
+          </div>
+        </RouterLink>
+
+        <div v-else class="pegawai-card clickable-selection" @click="$emit('employee-selected', pegawai)">
           <img :src="pegawai.image_url" alt="Foto Pegawai" class="avatar" />
           <div class="info">
             <div class="nama">{{ pegawai.user.name }}</div>
+
             <div class="id">Id: {{ pegawai.user_id }}</div>
           </div>
+
           <div class="status">{{ pegawai.status }}</div>
-        </div></RouterLink
-      >
+        </div>
+      </template>
     </div>
   </div>
 </template>
